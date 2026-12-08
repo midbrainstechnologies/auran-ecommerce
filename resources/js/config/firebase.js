@@ -12,5 +12,18 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+window.getFirebaseIdToken = async () => {
+    const user = auth.currentUser;
+
+    if (!user) {
+        console.log("No Firebase user logged in.");
+        return;
+    }
+
+    const idToken = await user.getIdToken();
+
+    console.log("Firebase ID Token:", idToken);
+};
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
