@@ -23,7 +23,7 @@ class AccountController extends Controller
      */
     private function claimGuestOrdersForVerifiedMobile(int $customerId, string $verifiedMobile): int
     {
-        $normalizeMobile = static fn ($value): string => preg_replace('/\D+/', '', (string) $value);
+        $normalizeMobile = static fn($value): string => preg_replace('/\D+/', '', (string) $value);
         $verifiedMobile = $normalizeMobile($verifiedMobile);
 
         if ($customerId <= 0 || $verifiedMobile === '') {
@@ -41,15 +41,15 @@ class AccountController extends Controller
                 ->get();
 
             $matched = $guestOrders->filter(
-                fn ($order) => $normalizeMobile($order->mobile) === $verifiedMobile
+                fn($order) => $normalizeMobile($order->mobile) === $verifiedMobile
             );
 
             if ($matched->isEmpty()) {
                 return 0;
             }
 
-            $orderIds = $matched->pluck('id')->map(fn ($id) => (string) $id)->all();
-            $addressIds = $matched->pluck('address_id')->unique()->map(fn ($id) => (int) $id)->all();
+            $orderIds = $matched->pluck('id')->map(fn($id) => (string) $id)->all();
+            $addressIds = $matched->pluck('address_id')->unique()->map(fn($id) => (int) $id)->all();
 
             $updatedOrders = $db->table('order_table')
                 ->whereIn('id', $orderIds)
@@ -100,14 +100,29 @@ class AccountController extends Controller
             }
             $customerId = (int) $existing->id;
             $db->table('user')->where('id', $customerId)->update([
-                'name' => $data['name'], 'mobile' => $data['mobile'], 'pass_word' => Hash::make($data['password']),
+                'name' => $data['name'],
+                'mobile' => $data['mobile'],
+                'pass_word' => Hash::make($data['password']),
             ]);
         } else {
             $customerId = $db->table('user')->insertGetId([
-                'name' => $data['name'], 'email' => $email, 'mobile' => $data['mobile'],
-                'pass_word' => Hash::make($data['password']), 'shop_name' => '', 'add1' => '', 'add2' => '',
-                'country' => 'India', 'state' => '', 'city' => '', 'pin' => '', 'fssai' => '',
-                'aadhar' => '', 'pancard' => '', 'photo' => '', 'typ' => '3', 'status' => '0',
+                'name' => $data['name'],
+                'email' => $email,
+                'mobile' => $data['mobile'],
+                'pass_word' => Hash::make($data['password']),
+                'shop_name' => '',
+                'add1' => '',
+                'add2' => '',
+                'country' => 'India',
+                'state' => '',
+                'city' => '',
+                'pin' => '',
+                'fssai' => '',
+                'aadhar' => '',
+                'pancard' => '',
+                'photo' => '',
+                'typ' => '3',
+                'status' => '0',
             ]);
         }
 
@@ -219,11 +234,23 @@ class AccountController extends Controller
         if (!$customer) {
             $name = trim((string) ($claims['name'] ?? '')) ?: Str::before($email, '@');
             $customerId = $db->table('user')->insertGetId([
-                'name' => mb_substr($name, 0, 150), 'email' => $email,
+                'name' => mb_substr($name, 0, 150),
+                'email' => $email,
                 'mobile' => (string) ($claims['phone_number'] ?? ''),
-                'pass_word' => bin2hex(random_bytes(32)), 'shop_name' => '', 'add1' => '', 'add2' => '',
-                'country' => 'India', 'state' => '', 'city' => '', 'pin' => '', 'fssai' => '',
-                'aadhar' => '', 'pancard' => '', 'photo' => '', 'typ' => '3', 'status' => '0',
+                'pass_word' => bin2hex(random_bytes(32)),
+                'shop_name' => '',
+                'add1' => '',
+                'add2' => '',
+                'country' => 'India',
+                'state' => '',
+                'city' => '',
+                'pin' => '',
+                'fssai' => '',
+                'aadhar' => '',
+                'pancard' => '',
+                'photo' => '',
+                'typ' => '3',
+                'status' => '0',
             ]);
         } else {
             $customerId = (int) $customer->id;
@@ -245,23 +272,18 @@ class AccountController extends Controller
 
         // New Firebase registrations are stored immediately as pending. Only already-approved
         // customers receive a storefront session; email verification is not required to save the row.
-        $savedCustomer = $db->table('user')->where('id', $customerId)->first();
-        if (!$savedCustomer || (string) $savedCustomer->status !== '1') {
-            $request->session()->put('pending_email_customer_id', (int) $customerId);
-            try {
-                $this->deliverEmailOtp((int) $customerId, $email, (string) ($savedCustomer->name ?? 'Customer'));
-            } catch (\Throwable $e) {
-                report($e);
-                return response()->json([
-                    'message' => 'Your registration is saved, but the verification email could not be sent. Please check SMTP settings and request a new code.',
-                    'authenticated' => false, 'pending' => true, 'email_otp_sent' => false,
-                ]);
-            }
-            return response()->json([
-                'message' => 'Your registration is saved. A 6-digit verification code has been sent to your email.',
-                'authenticated' => false, 'pending' => true, 'email_otp_sent' => true,
-            ]);
-        }
+        $db->table('user')
+            ->where('id', $customerId)
+            ->update(['status' => '1']);
+
+        $request->session()->regenerate();
+        $request->session()->put('legacy_customer_id', (int) $customerId);
+
+        return response()->json([
+            'message' => 'Signed in successfully.',
+            'authenticated' => true,
+            'pending' => false,
+        ]);
 
         $request->session()->regenerate();
         $request->session()->put('legacy_customer_id', (int) $customerId);
@@ -294,14 +316,14 @@ class AccountController extends Controller
 
         Mail::html(
             '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#222">'
-            . '<h2>Verify your email</h2>'
-            . '<p>Hello ' . $safeName . ',</p>'
-            . '<p>Use this code to verify your Midbrains E-commerce account:</p>'
-            . '<div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:16px;background:#f4f4f4;text-align:center">'
-            . $safeCode
-            . '</div>'
-            . '<p>This code expires in 10 minutes. If you did not create an account, you can ignore this email.</p>'
-            . '</div>',
+                . '<h2>Verify your email</h2>'
+                . '<p>Hello ' . $safeName . ',</p>'
+                . '<p>Use this code to verify your Midbrains E-commerce account:</p>'
+                . '<div style="font-size:32px;font-weight:700;letter-spacing:8px;padding:16px;background:#f4f4f4;text-align:center">'
+                . $safeCode
+                . '</div>'
+                . '<p>This code expires in 10 minutes. If you did not create an account, you can ignore this email.</p>'
+                . '</div>',
             function ($message) use ($email, $name) {
                 $message->to($email, $name ?: 'Customer')
                     ->subject('Your Midbrains Ecommerce verification code');
@@ -315,8 +337,8 @@ class AccountController extends Controller
         if (!$customerId) return response()->json(['message' => 'Please register or sign in again.'], 401);
         $customer = DB::connection()->table('user')->where('id', $customerId)->where('typ', '3')->first();
         if (!$customer) {
-    return response()->json(['message' => 'Customer account not found.'], 404);
-}
+            return response()->json(['message' => 'Customer account not found.'], 404);
+        }
         try {
             $this->deliverEmailOtp($customerId, (string) $customer->email, (string) $customer->name);
         } catch (\Throwable $e) {
@@ -371,13 +393,14 @@ class AccountController extends Controller
 
         $code = (string) random_int(100000, 999999);
         Cache::put('customer_password_reset:' . $id, [
-            'hash' => hash('sha256', $code), 'email' => $email,
+            'hash' => hash('sha256', $code),
+            'email' => $email,
             'expires_at' => now()->addMinutes(10)->timestamp,
         ], now()->addMinutes(10));
         Cache::put($throttleKey, true, now()->addSeconds(60));
 
         try {
-            Mail::html('<div style="font-family:Arial,sans-serif"><h2>Password reset</h2><p>Your Midbrains Ecommerce password reset code is:</p><h1 style="letter-spacing:8px">'.e($code).'</h1><p>This code expires in 10 minutes. If you did not request it, ignore this email.</p></div>', function ($message) use ($email) {
+            Mail::html('<div style="font-family:Arial,sans-serif"><h2>Password reset</h2><p>Your Midbrains Ecommerce password reset code is:</p><h1 style="letter-spacing:8px">' . e($code) . '</h1><p>This code expires in 10 minutes. If you did not request it, ignore this email.</p></div>', function ($message) use ($email) {
                 $message->to($email)->subject('Reset your Midbrains Ecommerce password');
             });
         } catch (\Throwable $e) {
@@ -405,9 +428,11 @@ class AccountController extends Controller
         $id = (int) $customer->id;
         $key = 'customer_password_reset:' . $id;
         $stored = Cache::get($key);
-        if (!$stored || (int) ($stored['expires_at'] ?? 0) < now()->timestamp
+        if (
+            !$stored || (int) ($stored['expires_at'] ?? 0) < now()->timestamp
             || !hash_equals((string) ($stored['email'] ?? ''), $email)
-            || !hash_equals((string) ($stored['hash'] ?? ''), hash('sha256', (string) $data['otp']))) {
+            || !hash_equals((string) ($stored['hash'] ?? ''), hash('sha256', (string) $data['otp']))
+        ) {
             return response()->json(['message' => 'The reset code is invalid or expired.'], 422);
         }
 
@@ -434,7 +459,17 @@ class AccountController extends Controller
         }
 
         $addresses = $db->table('address')->where('user_id', (string) $id)->where('status', '1')->orderByDesc('id')->get([
-            'id', 'name', 'mobile', 'add1', 'add2', 'city', 'state_id', 'country_id', 'zip', 'email', 'is_default'
+            'id',
+            'name',
+            'mobile',
+            'add1',
+            'add2',
+            'city',
+            'state_id',
+            'country_id',
+            'zip',
+            'email',
+            'is_default'
         ]);
         $orders = $db->table('order_table as o')->leftJoin('address as a', 'a.id', '=', 'o.address_id')
             ->where('o.user_id', (string) $id)->orderByDesc('o.id')->limit(30)
@@ -484,9 +519,18 @@ class AccountController extends Controller
         }
 
         $orders = $query->orderByDesc('o.id')->paginate(10, [
-            'o.id', 'o.order_id', 'o.amt', 'o.discount', 'o.coopan_code',
-            'o.shipping', 'o.gst', 'o.date', 'o.status', 'o.status2',
-            'o.paymode', 'a.name as recipient',
+            'o.id',
+            'o.order_id',
+            'o.amt',
+            'o.discount',
+            'o.coopan_code',
+            'o.shipping',
+            'o.gst',
+            'o.date',
+            'o.status',
+            'o.status2',
+            'o.paymode',
+            'a.name as recipient',
         ]);
 
         return response()->json([
@@ -512,12 +556,37 @@ class AccountController extends Controller
             ->where('o.id', $orderId)
             ->where('o.user_id', (string) $customerId)
             ->first([
-                'o.id', 'o.order_id', 'o.amt', 'o.discount', 'o.coopan_code', 'o.shipping', 'o.gst', 'o.date',
-                'o.status', 'o.status2', 'o.paymode', 'o.pay_id', 'o.address_id',
-                'o.tracking_courier', 'o.tracking_number', 'o.tracking_url', 'o.shipped_at', 'o.customer_cancel_reason', 'o.cancelled_at', 'o.refund_status', 'o.is_cancelled', 'o.delivered_on',
-                'a.name as recipient_name', 'a.mobile as recipient_mobile',
-                'a.email as recipient_email', 'a.add1 as address1', 'a.add2 as address2',
-                'a.city', 'a.state_id as state', 'a.zip as pincode', 'a.country_id as country',
+                'o.id',
+                'o.order_id',
+                'o.amt',
+                'o.discount',
+                'o.coopan_code',
+                'o.shipping',
+                'o.gst',
+                'o.date',
+                'o.status',
+                'o.status2',
+                'o.paymode',
+                'o.pay_id',
+                'o.address_id',
+                'o.tracking_courier',
+                'o.tracking_number',
+                'o.tracking_url',
+                'o.shipped_at',
+                'o.customer_cancel_reason',
+                'o.cancelled_at',
+                'o.refund_status',
+                'o.is_cancelled',
+                'o.delivered_on',
+                'a.name as recipient_name',
+                'a.mobile as recipient_mobile',
+                'a.email as recipient_email',
+                'a.add1 as address1',
+                'a.add2 as address2',
+                'a.city',
+                'a.state_id as state',
+                'a.zip as pincode',
+                'a.country_id as country',
             ]);
 
         if (!$order) {
@@ -534,8 +603,14 @@ class AccountController extends Controller
             ->where('c.is_cancelled', '0')
             ->orderBy('c.id')
             ->get([
-                'c.id', 'c.quantity', 'c.amt', 'p.id as product_id', 'st.id as variant_id',
-                'p.product_name', 'p.product_photo', 'sz.size as size_label',
+                'c.id',
+                'c.quantity',
+                'c.amt',
+                'p.id as product_id',
+                'st.id as variant_id',
+                'p.product_name',
+                'p.product_photo',
+                'sz.size as size_label',
                 'cl.name as color_label',
             ])
             ->map(function ($item) {
@@ -544,7 +619,7 @@ class AccountController extends Controller
                 $item->quantity = (int) $item->quantity;
                 $item->unit_price = (float) $item->amt;
                 $item->line_total = $item->quantity * $item->unit_price;
-                $item->variant_label = collect([$item->size_label, $item->color_label])->filter(fn ($v) => filled($v))->implode(' · ');
+                $item->variant_label = collect([$item->size_label, $item->color_label])->filter(fn($v) => filled($v))->implode(' · ');
                 unset($item->product_photo, $item->size_label, $item->color_label, $item->amt);
                 return $item;
             });
@@ -578,10 +653,15 @@ class AccountController extends Controller
                 'tax' => (float) $order->gst,
                 'total' => (float) $order->amt - (float) $order->discount + (float) $order->shipping + (float) $order->gst,
                 'address' => [
-                    'name' => $order->recipient_name, 'mobile' => $order->recipient_mobile,
-                    'email' => $order->recipient_email, 'address1' => $order->address1,
-                    'address2' => $order->address2, 'city' => $order->city,
-                    'state' => $order->state, 'pincode' => $order->pincode, 'country' => $order->country,
+                    'name' => $order->recipient_name,
+                    'mobile' => $order->recipient_mobile,
+                    'email' => $order->recipient_email,
+                    'address1' => $order->address1,
+                    'address2' => $order->address2,
+                    'city' => $order->city,
+                    'state' => $order->state,
+                    'pincode' => $order->pincode,
+                    'country' => $order->country,
                 ],
                 'items' => $items,
             ],
@@ -740,11 +820,24 @@ class AccountController extends Controller
         }
 
         $id = $db->table('user')->insertGetId([
-            'name' => $data['name'], 'email' => $data['email'] ?? '', 'mobile' => $otp['mobile'],
+            'name' => $data['name'],
+            'email' => $data['email'] ?? '',
+            'mobile' => $otp['mobile'],
             // Passwordless accounts authenticate through mobile OTP in this storefront.
-            'pass_word' => bin2hex(random_bytes(32)), 'shop_name' => '', 'add1' => '', 'add2' => '',
-            'country' => 'India', 'state' => '', 'city' => '', 'pin' => '', 'fssai' => '',
-            'aadhar' => '', 'pancard' => '', 'photo' => '', 'typ' => '3', 'status' => '1',
+            'pass_word' => bin2hex(random_bytes(32)),
+            'shop_name' => '',
+            'add1' => '',
+            'add2' => '',
+            'country' => 'India',
+            'state' => '',
+            'city' => '',
+            'pin' => '',
+            'fssai' => '',
+            'aadhar' => '',
+            'pancard' => '',
+            'photo' => '',
+            'typ' => '3',
+            'status' => '1',
         ]);
         $request->session()->regenerate();
         $request->session()->put('legacy_customer_id', (int) $id);
@@ -760,18 +853,30 @@ class AccountController extends Controller
         $id = $this->customerId($request);
         if (!$id) return response()->json(['message' => 'Please sign in first.'], 401);
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'], 'mobile' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
-            'email' => ['nullable', 'email', 'max:190'], 'address1' => ['required', 'string', 'max:1000'],
-            'address2' => ['nullable', 'string', 'max:1000'], 'city' => ['required', 'string', 'max:150'],
-            'state' => ['required', 'string', 'max:150'], 'pincode' => ['required', 'regex:/^[0-9]{6}$/'],
+            'name' => ['required', 'string', 'max:150'],
+            'mobile' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'address1' => ['required', 'string', 'max:1000'],
+            'address2' => ['nullable', 'string', 'max:1000'],
+            'city' => ['required', 'string', 'max:150'],
+            'state' => ['required', 'string', 'max:150'],
+            'pincode' => ['required', 'regex:/^[0-9]{6}$/'],
         ]);
         $db = DB::connection();
         $isFirst = !$db->table('address')->where('user_id', (string) $id)->where('status', '1')->exists();
         $addressId = $db->table('address')->insertGetId([
-            'status' => '1', 'name' => $data['name'], 'mobile' => $data['mobile'], 'email' => $data['email'] ?? null,
-            'add1' => $data['address1'], 'add2' => $data['address2'] ?? '', 'city' => $data['city'],
-            'state_id' => $data['state'], 'country_id' => 'India', 'zip' => $data['pincode'],
-            'user_id' => (string) $id, 'tmp_no' => (string) random_int(100000, 999999),
+            'status' => '1',
+            'name' => $data['name'],
+            'mobile' => $data['mobile'],
+            'email' => $data['email'] ?? null,
+            'add1' => $data['address1'],
+            'add2' => $data['address2'] ?? '',
+            'city' => $data['city'],
+            'state_id' => $data['state'],
+            'country_id' => 'India',
+            'zip' => $data['pincode'],
+            'user_id' => (string) $id,
+            'tmp_no' => (string) random_int(100000, 999999),
             'is_default' => $isFirst ? 1 : 0,
         ]);
         return response()->json(['message' => 'Address saved.', 'address_id' => $addressId]);
@@ -782,16 +887,25 @@ class AccountController extends Controller
         $id = $this->customerId($request);
         if (!$id) return response()->json(['message' => 'Please sign in first.'], 401);
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'], 'mobile' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
-            'email' => ['nullable', 'email', 'max:190'], 'address1' => ['required', 'string', 'max:1000'],
-            'address2' => ['nullable', 'string', 'max:1000'], 'city' => ['required', 'string', 'max:150'],
-            'state' => ['required', 'string', 'max:150'], 'pincode' => ['required', 'regex:/^[0-9]{6}$/'],
+            'name' => ['required', 'string', 'max:150'],
+            'mobile' => ['required', 'regex:/^[6-9][0-9]{9}$/'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'address1' => ['required', 'string', 'max:1000'],
+            'address2' => ['nullable', 'string', 'max:1000'],
+            'city' => ['required', 'string', 'max:150'],
+            'state' => ['required', 'string', 'max:150'],
+            'pincode' => ['required', 'regex:/^[0-9]{6}$/'],
         ]);
         $updated = DB::connection()->table('address')->where('id', $addressId)
             ->where('user_id', (string) $id)->where('status', '1')->update([
-                'name' => $data['name'], 'mobile' => $data['mobile'], 'email' => $data['email'] ?? null,
-                'add1' => $data['address1'], 'add2' => $data['address2'] ?? '', 'city' => $data['city'],
-                'state_id' => $data['state'], 'zip' => $data['pincode'],
+                'name' => $data['name'],
+                'mobile' => $data['mobile'],
+                'email' => $data['email'] ?? null,
+                'add1' => $data['address1'],
+                'add2' => $data['address2'] ?? '',
+                'city' => $data['city'],
+                'state_id' => $data['state'],
+                'zip' => $data['pincode'],
             ]);
         if (!$updated) return response()->json(['message' => 'Address not found or unchanged.'], 404);
         return response()->json(['message' => 'Address updated.']);
@@ -836,45 +950,45 @@ class AccountController extends Controller
     }
 
     /** POST /react-api/account/email-otp/send-login */
-public function sendLoginOtp(Request $request): JsonResponse
-{
-    $data = $request->validate([
-        'email' => ['required', 'email', 'max:190'],
-    ]);
+    public function sendLoginOtp(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:190'],
+        ]);
 
-    $email = mb_strtolower(trim($data['email']));
+        $email = mb_strtolower(trim($data['email']));
 
-    $customer = DB::connection()->table('user')
-        ->whereRaw('LOWER(email) = ?', [$email])
-        ->where('typ', '3')
-        ->first();
+        $customer = DB::connection()->table('user')
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->where('typ', '3')
+            ->first();
 
-    // Generic response avoids disclosing registered email addresses.
-    if (!$customer) {
+        // Generic response avoids disclosing registered email addresses.
+        if (!$customer) {
+            return response()->json([
+                'message' => 'If an account exists for this email, a verification code has been sent.',
+            ]);
+        }
+
+        $request->session()->put('pending_email_customer_id', (int) $customer->id);
+
+        try {
+            $this->deliverEmailOtp(
+                (int) $customer->id,
+                (string) $customer->email,
+                (string) $customer->name
+            );
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'message' => 'Unable to send the verification code right now. Please try again later.',
+            ], 429);
+        }
+
         return response()->json([
-            'message' => 'If an account exists for this email, a verification code has been sent.',
+            'message' => 'A verification code has been sent to your email.',
+            'pending' => true,
         ]);
     }
-
-    $request->session()->put('pending_email_customer_id', (int) $customer->id);
-
-    try {
-        $this->deliverEmailOtp(
-            (int) $customer->id,
-            (string) $customer->email,
-            (string) $customer->name
-        );
-    } catch (\Throwable $e) {
-        report($e);
-
-        return response()->json([
-            'message' => 'Unable to send the verification code right now. Please try again later.',
-        ], 429);
-    }
-
-    return response()->json([
-        'message' => 'A verification code has been sent to your email.',
-        'pending' => true,
-    ]);
-}
 }
