@@ -75,7 +75,7 @@ function Header({ cartCount = 0 }) {
         <header className="pm-header">
             <div className="pm-header-top">
                 <button className="pm-burger" type="button" aria-label="Menu" onClick={() => setMobileOpen(v => !v)}><span /><span /><span /></button>
-                <Link className="pm-logo" to="/">MIDBRAINS</Link>
+                <Link className="pm-logo" to="/">AURAN</Link>
                 <form className="pm-search" onSubmit={submit} role="search">
                     <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search products..." aria-label="Search products" />
                     <button type="submit" aria-label="Search"><SearchIcon /></button>
