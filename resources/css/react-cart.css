@@ -1339,3 +1339,20 @@ svg {
         padding-right: 10px !important;
     }
 }
+
+/* Checkout card spacing */
+.rn-checkout-wrap .rn-checkout-section {
+    padding: 28px 24px;
+    margin-bottom: 16px;
+}
+
+.rn-checkout-wrap .rn-checkout-signin-prompt small {
+    display: block;
+    margin-top: 8px;
+}
+
+@media (max-width: 760px) {
+    .rn-checkout-wrap .rn-checkout-section {
+        padding: 20px 16px;
+    }
+}
