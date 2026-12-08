@@ -1,0 +1,42 @@
+/* Auran Jewellery catalogue filters */
+.jc-shop { --jc-ink:#252321; --jc-muted:#817a73; --jc-line:#e9e2dc; }
+.jc-search { display:flex; max-width:620px; margin:0 auto 22px; border:1px solid var(--jc-line); background:#fff; }
+.jc-search input { min-width:0; flex:1; border:0; outline:0; padding:13px 16px; color:var(--jc-ink); background:transparent; }
+.jc-search button { border:0; padding:0 22px; background:#252321; color:#fff; font-weight:600; cursor:pointer; }
+.jc-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 18px; padding:12px 0; border-bottom:1px solid var(--jc-line); }
+.jc-result-count { color:var(--jc-muted); font-size:.92rem; }
+.jc-layout { align-items:flex-start; gap:28px; }
+.jc-filters { width:245px; min-width:245px; padding:18px; border:1px solid var(--jc-line); background:#fff; }
+.jc-filter-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:13px; border-bottom:1px solid var(--jc-line); }
+.jc-filter-heading h3 { margin:0; font-size:1.05rem; color:var(--jc-ink); }
+.jc-filter-heading button,.jc-clear-option { border:0; padding:0; background:none; color:#8b625d; font-size:.82rem; text-decoration:underline; cursor:pointer; }
+.jc-filter-section { padding:16px 0; border-bottom:1px solid var(--jc-line); }
+.jc-filter-section:last-of-type { border-bottom:0; }
+.jc-filter-section h4 { margin:0 0 12px; color:var(--jc-ink); font-size:.88rem; font-weight:650; }
+.jc-option-list { display:grid; gap:10px; }
+.jc-check { display:flex; align-items:center; gap:9px; min-width:0; color:#514c47; font-size:.85rem; cursor:pointer; }
+.jc-check input { width:15px; height:15px; flex:0 0 15px; accent-color:#9b746e; margin:0; }
+.jc-check span { min-width:0; flex:1; }
+.jc-check small { color:#9a928a; font-size:.75rem; }
+.jc-swatch { width:13px; height:13px; flex:0 0 13px; border:1px solid #d9d2cb; border-radius:50%; }
+.jc-muted { margin:0; color:#9a928a; font-size:.8rem; }
+.jc-price-fields { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.jc-price-fields label { display:grid; gap:5px; color:var(--jc-muted); font-size:.75rem; }
+.jc-price-fields input { width:100%; min-width:0; box-sizing:border-box; padding:9px 8px; border:1px solid var(--jc-line); border-radius:0; color:var(--jc-ink); background:#fff; }
+.jc-mobile-filter-button,.jc-mobile-apply { display:none; }
+.jc-results { flex:1; min-width:0; }
+.jc-results .rn-product-grid { margin-top:0; }
+.jc-shop .pm-sort select { margin-left:8px; }
+@media (max-width: 760px) {
+  .jc-search { margin:0 0 16px; }
+  .jc-toolbar { gap:10px; }
+  .jc-mobile-filter-button { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--jc-line); padding:9px 12px; background:#fff; color:var(--jc-ink); font-weight:600; }
+  .jc-mobile-filter-button b { display:inline-grid; place-items:center; width:19px; height:19px; border-radius:50%; background:#9b746e; color:#fff; font-size:.7rem; }
+  .jc-result-count { margin-right:auto; font-size:.8rem; }
+  .jc-shop .pm-sort { font-size:.8rem; }
+  .jc-shop .pm-sort select { max-width:120px; margin-left:3px; font-size:.8rem; }
+  .jc-layout { display:block; }
+  .jc-filters { display:none; width:auto; min-width:0; margin-bottom:18px; }
+  .jc-filters-open .jc-filters { display:block; }
+  .jc-mobile-apply { display:block; width:100%; margin-top:15px; padding:12px; border:0; background:#252321; color:#fff; font-weight:600; }
+}

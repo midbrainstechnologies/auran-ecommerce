@@ -1,0 +1,242 @@
+/* Midbrains Ecommerce — premium storefront refresh
+   Inspired by the editorial merchandising patterns of premium Indian D2C stores.
+   Original Auran visual identity, layout and copy. */
+:root{
+ --auran-ink:#172d2b;--auran-deep:#102e2b;--auran-forest:#214b42;--auran-sage:#a8b8a4;
+ --auran-lime:#d5e2a4;--auran-paper:#f7f7f2;--auran-white:#fff;--auran-sand:#e9e7dc;
+ --auran-muted:#68736d;--auran-line:#e4e7df;--auran-gold:#b99858;
+ --auran-display:'Fraunces',Georgia,serif;--auran-body:'Figtree',Arial,sans-serif;
+}
+.auran-site{background:var(--auran-paper);color:var(--auran-ink);min-height:100vh;font-family:var(--auran-body)}
+.auran-header-wrap{position:relative;z-index:60;background:rgba(255,255,255,.97);border-bottom:1px solid var(--auran-line)}
+.auran-promo-bar{height:32px;background:var(--auran-deep);color:#f4f5ed;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,64px);font-size:9px;letter-spacing:.16em;font-weight:700}
+.auran-promo-middle{opacity:.8;font-weight:500;letter-spacing:.1em}
+.auran-promo-bar a{color:var(--auran-lime);text-decoration:none}
+.auran-promo-bar a b{margin-left:8px}
+.auran-main-header{height:76px;padding:0 clamp(16px,4vw,64px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:24px;background:#fff}
+.auran-logo{display:inline-flex;align-items:center;gap:9px;color:var(--auran-deep);text-decoration:none;width:max-content}
+.auran-logo-symbol{font:italic 500 46px/.8 var(--auran-display);color:var(--auran-forest)}
+.auran-logo-word{font:700 20px/1 var(--auran-body);letter-spacing:.13em}
+.auran-logo-word small{display:block;font-size:8px;letter-spacing:.42em;margin-top:6px;font-weight:600;color:#718078}
+.auran-primary-nav{display:flex;align-items:center;justify-content:center;gap:clamp(18px,2.5vw,38px)}
+.auran-primary-nav a,.auran-category-strip a{color:var(--auran-ink);text-decoration:none;font-size:12px;font-weight:600;transition:color .2s}
+.auran-primary-nav a:hover,.auran-category-strip a:hover{color:#78924d}
+.auran-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:22px}
+.auran-icon-action{border:0;background:none;color:var(--auran-deep);font-size:22px;text-decoration:none;cursor:pointer;padding:5px}
+.auran-bag-link{display:flex;align-items:center;gap:7px;color:var(--auran-deep);text-decoration:none;font-size:12px;font-weight:700}
+.auran-bag-link b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--auran-lime);font-size:10px}
+.auran-bag-icon{font-size:20px}
+.auran-category-strip{height:39px;border-top:1px solid #f1f2ed;display:flex;justify-content:center;align-items:center;gap:clamp(18px,3vw,46px);background:#fff}
+.auran-category-strip a{font-size:10px;letter-spacing:.04em}
+.auran-mobile-menu{display:none}
+.auran-search-panel{position:absolute;top:100%;left:0;right:0;background:#fff;padding:20px clamp(18px,8vw,120px);display:flex;gap:10px;box-shadow:0 14px 24px #102e2b14;border-top:1px solid var(--auran-line)}
+.auran-search-panel input{flex:1;min-width:0;border:0;border-bottom:1px solid #aab4aa;padding:12px 4px;font:16px var(--auran-body);outline:0}
+.auran-search-panel button{border:0;background:var(--auran-deep);color:white;padding:0 22px;font-size:11px;font-weight:700;cursor:pointer}
+.auran-search-panel .auran-search-close{background:transparent;color:var(--auran-deep);font-size:24px;padding:0 8px}
+.auran-hero{position:relative;min-height:590px;display:grid;grid-template-columns:1fr 1fr;background:#e9eee5;overflow:hidden}
+.auran-hero-copy{padding:clamp(52px,8vw,112px) 5vw 92px clamp(24px,9vw,132px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;position:relative;z-index:2}
+.auran-eyebrow{font-size:9px;letter-spacing:.2em;font-weight:800;color:#71826f}
+.auran-eyebrow i{display:inline-block;width:7px;height:7px;background:#9aaa72;border-radius:50%;margin-right:9px}
+.auran-hero h1{font:500 clamp(48px,6vw,82px)/.98 var(--auran-display);letter-spacing:-.055em;color:var(--auran-deep);margin:26px 0 22px}
+.auran-hero h1 em,.auran-section-heading h2 em,.auran-editorial h2 em,.auran-brand-note h2 em,.auran-newsletter h2 em{font-weight:400;color:#819477}
+.auran-hero-copy>p{max-width:390px;font-size:14px;line-height:1.9;color:#53645b;margin:0}
+.auran-hero-ctas{display:flex;align-items:center;gap:26px;margin-top:34px;flex-wrap:wrap}
+.auran-button{display:inline-flex;align-items:center;justify-content:space-between;gap:24px;min-height:49px;padding:0 22px;text-decoration:none;font-size:11px;font-weight:700;letter-spacing:.04em;transition:transform .2s,background .2s}
+.auran-button:hover{transform:translateY(-2px)}
+.auran-button-dark{background:var(--auran-deep);color:#fff}
+.auran-button-dark:hover{background:#2c554a}
+.auran-button-light{background:#e2e9d8;color:var(--auran-deep)}
+.auran-text-link,.auran-line-link{font-size:11px;font-weight:700;color:var(--auran-deep);text-decoration:none;border-bottom:1px solid #8c9a86;padding-bottom:5px}
+.auran-text-link span{margin-left:8px}
+.auran-hero-proof{margin-top:64px;font-size:9px;letter-spacing:.14em;font-weight:700;color:#637568}
+.auran-hero-proof span{font-size:18px;vertical-align:middle;margin-right:8px;color:#819477}
+.auran-hero-image{position:relative;min-height:590px;background:#d7dfd2;display:grid;place-items:center;overflow:hidden}
+.auran-hero-image:before{content:"";position:absolute;width:72%;aspect-ratio:1;border:1px solid #ffffff70;border-radius:50%;top:13%;left:13%}
+.auran-hero-image:after{content:"";position:absolute;width:52%;aspect-ratio:1;border:1px solid #ffffff75;border-radius:50%;top:23%;left:23%}
+.auran-hero-image>img{position:relative;z-index:1;width:min(68%,520px);height:470px;object-fit:contain;mix-blend-mode:multiply;filter:drop-shadow(0 25px 28px #253c2b20)}
+.auran-hero-product-art{width:240px;height:340px;background:linear-gradient(145deg,#e9eadc,#bdc8ad);box-shadow:0 24px 45px #263d2b2b;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-5deg);color:var(--auran-deep)}
+.auran-hero-product-art span{font:italic 50px var(--auran-display)}
+.auran-hero-product-art small{font-size:8px;letter-spacing:.2em}
+.auran-hero-sticker{position:absolute;z-index:2;right:12%;top:13%;width:112px;height:112px;border-radius:50%;background:var(--auran-lime);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transform:rotate(9deg);color:var(--auran-deep)}
+.auran-hero-sticker small,.auran-hero-sticker span{font-size:7px;letter-spacing:.15em;font-weight:800}
+.auran-hero-sticker strong{font:500 22px/.9 var(--auran-display);margin:5px 0}
+.auran-hero-image-caption{position:absolute;z-index:2;bottom:42px;right:8%;font-size:8px;letter-spacing:.2em;color:#526457;font-weight:800}
+.auran-hero-bottom{position:absolute;bottom:0;left:0;right:0;padding:13px clamp(24px,5vw,70px);display:flex;justify-content:space-between;color:#6c7b6e;font-size:8px;letter-spacing:.17em;font-weight:800;border-top:1px solid #ffffff65}
+.auran-benefit-bar{display:grid;grid-template-columns:repeat(4,1fr);padding:26px clamp(20px,7vw,100px);background:#fff;border-bottom:1px solid var(--auran-line)}
+.auran-benefit-bar>div{display:flex;align-items:center;justify-content:center;gap:13px;border-right:1px solid var(--auran-line)}
+.auran-benefit-bar>div:last-child{border:0}
+.auran-benefit-bar>div>span{font-size:22px;color:#809275}
+.auran-benefit-bar p{margin:0;display:grid;gap:3px}
+.auran-benefit-bar b{font-size:10px}
+.auran-benefit-bar small{font-size:9px;color:#78837a}
+.auran-section{padding:92px clamp(20px,7vw,104px)}
+.auran-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:25px;margin-bottom:32px}
+.auran-section-heading h2{font:500 clamp(34px,4.3vw,53px)/1.08 var(--auran-display);letter-spacing:-.035em;margin:12px 0 0;color:var(--auran-deep)}
+.auran-section-heading p{font-size:12px;color:#78837a;margin:12px 0 0}
+.auran-section-heading .auran-line-link{margin-bottom:7px;white-space:nowrap}
+.auran-collection-grid{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:14px}
+.auran-collection-card{height:360px;position:relative;overflow:hidden;background:#dfe5d8;color:#fff;text-decoration:none;display:block}
+.auran-collection-card img{width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply;transition:transform .6s}
+.auran-collection-card:hover img{transform:scale(1.06)}
+.auran-collection-card:nth-child(2){background:#d8dfd1}
+.auran-collection-card:nth-child(3){background:#c9d4c5}
+.auran-collection-shade{position:absolute;inset:0;background:linear-gradient(180deg,#172d2b05 20%,#172d2b9c 100%)}
+.auran-collection-number{position:absolute;top:20px;left:22px;font-size:9px;letter-spacing:.16em}
+.auran-collection-copy{position:absolute;left:25px;bottom:25px;display:grid;gap:8px}
+.auran-collection-copy small{font-size:8px;letter-spacing:.18em;font-weight:800}
+.auran-collection-copy strong{font:500 33px var(--auran-display)}
+.auran-collection-copy b{font-size:8px;letter-spacing:.16em;margin-top:8px}
+.auran-product-section{background:#fff}
+.auran-product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.auran-product-card{min-width:0;position:relative;animation:auranRise .5s both;animation-delay:calc(var(--card-index,0)*50ms)}
+@keyframes auranRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.auran-product-media{position:relative;display:block;overflow:hidden;background:#f0f1eb;aspect-ratio: .88}
+.auran-product-image-link{display:block;width:100%;height:100%}
+.auran-product-media img{width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply;transition:transform .55s}
+.auran-product-card:hover .auran-product-media img{transform:scale(1.045)}
+.auran-product-fallback{width:100%;height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(circle,#e7ebdd,#d7dfd0);color:var(--auran-deep)}
+.auran-product-fallback span{font:italic 40px var(--auran-display)}
+.auran-product-fallback small{font-size:7px;letter-spacing:.2em}
+.auran-product-badges{position:absolute;top:12px;left:12px;display:flex;gap:5px;flex-wrap:wrap;z-index:2}
+.auran-badge{padding:6px 9px;font-size:8px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;background:#fff;color:var(--auran-deep)}
+.auran-badge-bestseller{background:var(--auran-deep);color:white}
+.auran-badge-new{background:#d9e5bf;color:#334c34}
+.auran-badge-sale{background:#f2dfd5;color:#8b422c}
+.auran-out-stock{position:absolute;bottom:12px;left:12px;padding:7px 10px;background:#fff;color:#9a3934;font-size:9px;font-weight:700}
+.auran-quick-add,.auran-view-product{position:absolute;left:12px;right:12px;bottom:12px;min-height:40px;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--auran-deep);border:0;text-decoration:none;font-size:10px;font-weight:800;letter-spacing:.06em;cursor:pointer;opacity:0;transform:translateY(8px);transition:all .2s}
+.auran-product-card:hover .auran-quick-add,.auran-product-card:hover .auran-view-product{opacity:1;transform:translateY(0)}
+.auran-quick-add:disabled{opacity:.65;cursor:wait}
+.auran-product-content{padding:13px 2px 0;display:grid;gap:8px}
+.auran-product-title{color:var(--auran-ink);font-size:12px;line-height:1.4;font-weight:700;text-decoration:none;min-height:34px}
+.auran-product-title:hover{color:#728b60}
+.auran-product-pricing{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.auran-product-pricing strong{font-size:13px;color:var(--auran-deep)}
+.auran-product-pricing del{font-size:10px;color:#929a91}
+.auran-product-pricing>span{font-size:8px;font-weight:800;color:#a2533e}
+.auran-stock-label{font-size:9px;color:#68806a}
+.auran-stock-label.is-out{color:#a2533e}
+.auran-editorial{display:grid;grid-template-columns:1.1fr .9fr;min-height:490px;background:var(--auran-deep);color:#fff}
+.auran-editorial-image{position:relative;min-height:490px;background:#dbe2d5;overflow:hidden}
+.auran-editorial-image img{width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply}
+.auran-editorial-image>span{position:absolute;left:30px;bottom:26px;color:#fff;font-size:8px;line-height:1.7;letter-spacing:.18em;font-weight:800;text-shadow:0 1px 10px #0005}
+.auran-editorial-art{height:100%;display:grid;place-items:center;font:italic 100px var(--auran-display);color:#60745f}
+.auran-editorial-copy{padding:clamp(45px,7vw,100px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.auran-editorial-copy .auran-eyebrow{color:#b9c6a7}
+.auran-editorial h2{font:500 clamp(38px,4.5vw,58px)/1.05 var(--auran-display);letter-spacing:-.04em;margin:22px 0}
+.auran-editorial h2 em{color:#c3d2a9}
+.auran-editorial-copy p{font-size:13px;line-height:1.9;color:#c3cec4;max-width:410px;margin:0 0 28px}
+.auran-editorial-copy>small{font-size:8px;letter-spacing:.17em;color:#9fb09d;margin-top:48px}
+.auran-new-section{background:#edf0e8}
+.auran-brand-note{text-align:center;padding:100px 20px 108px;background:#e2e8dc}
+.auran-brand-note-mark{font:italic 80px/.8 var(--auran-display);color:#8a9b7c;margin-bottom:28px}
+.auran-brand-note h2{font:500 clamp(38px,5vw,60px)/1.05 var(--auran-display);color:var(--auran-deep);letter-spacing:-.04em;margin:17px 0}
+.auran-brand-note h2 em{color:#849578}
+.auran-brand-note p{max-width:450px;margin:0 auto 24px;color:#657469;font-size:13px;line-height:1.8}
+.auran-newsletter{padding:62px clamp(20px,8vw,120px);display:flex;align-items:center;justify-content:space-between;gap:35px;background:#f8f8f4}
+.auran-newsletter h2{font:500 clamp(32px,4vw,46px)/1.05 var(--auran-display);margin:12px 0;color:var(--auran-deep)}
+.auran-newsletter>div>p{font-size:12px;color:#758078}
+.auran-newsletter form{width:min(440px,100%);display:grid;grid-template-columns:1fr auto;border-bottom:1px solid #9ba79a}
+.auran-newsletter input{height:48px;border:0;background:transparent;outline:0;font-size:12px}
+.auran-newsletter form button{border:0;background:transparent;color:var(--auran-deep);font-size:10px;font-weight:800;cursor:pointer}
+.auran-newsletter form small{grid-column:1/-1;color:#8a948a;font-size:9px;margin:8px 0}
+.auran-footer{background:#102e2b;color:#eaf0e8;padding:58px clamp(20px,7vw,104px) 20px}
+.auran-footer-main{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;padding-bottom:48px}
+.auran-footer .auran-logo{color:#fff}.auran-footer .auran-logo-word small{color:#b6c4b6}.auran-footer .auran-logo-symbol{color:#c6d2a8}
+.auran-footer-brand p{font-size:11px;color:#b5c3b8;margin-top:18px}
+.auran-footer-main>div:not(:first-child){display:flex;flex-direction:column;gap:12px}
+.auran-footer-main>div>b{font-size:8px;letter-spacing:.18em;color:#c4d2aa;margin-bottom:6px}
+.auran-footer-main a:not(.auran-logo),.auran-footer-main span{font-size:10px;color:#d2ddd3;text-decoration:none}
+.auran-footer-main a:hover{text-decoration:underline}
+.auran-footer-bottom{border-top:1px solid #ffffff28;padding-top:18px;display:flex;justify-content:space-between;gap:16px;font-size:8px;letter-spacing:.12em;color:#aab9ad}
+
+/* Inner pages */
+.auran-shop-page{max-width:1600px;margin:0 auto;padding:58px clamp(20px,6vw,88px) 90px}
+.auran-shop-intro{padding:25px 0 45px}
+.auran-shop-intro h1{font:500 clamp(42px,5.5vw,68px)/1 var(--auran-display);letter-spacing:-.04em;color:var(--auran-deep)}
+.auran-shop-intro h1 em{color:#849578}
+.auran-shop-intro p{font-size:13px;color:#68766c;max-width:500px}
+.auran-shop-toolbar{border-top:1px solid var(--auran-line);border-bottom:1px solid var(--auran-line);padding:17px 0;margin-bottom:28px}
+.auran-shop-toolbar select,.auran-shop-toolbar input{border-radius:0!important}
+.auran-shop-toolbar .rn-shop-search{border-color:#d9dfd6;background:#fff}
+.auran-shop-toolbar .rn-shop-search button{color:var(--auran-deep)}
+.auran-shop-toolbar select{border:1px solid #d9dfd6;background:#fff;padding:0 12px;min-height:48px;color:var(--auran-deep)}
+.auran-shop-page .rn-product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 18px}
+.auran-shop-page .rn-product-image{aspect-ratio:.88;position:relative;overflow:hidden;background:#eef0e9;border-radius:0}
+.auran-shop-page .rn-product-image img{width:100%;height:100%;object-fit:cover;mix-blend-mode:multiply;transition:transform .5s}
+.auran-shop-page .rn-product-card:hover .rn-product-image img{transform:scale(1.04)}
+.auran-shop-page .rn-product-info{padding:12px 2px;display:grid;gap:7px}
+.auran-shop-page .rn-product-info h3,.auran-shop-page .rn-product-info h3 a{font-size:12px;color:var(--auran-deep);text-decoration:none}
+.auran-shop-page .rn-product-info p{font-size:10px;color:#7b867b}
+.auran-shop-page .rn-price{display:flex;align-items:center;gap:8px}
+.auran-shop-page .rn-price strong{font-size:13px;color:var(--auran-deep)}
+.auran-shop-page .rn-price del{font-size:10px;color:#929a91}
+.auran-shop-page .rn-price span{font-size:8px;color:#a2533e;font-weight:800}
+.auran-loading,.auran-inline-error{padding:45px 0;text-align:center;color:#728072;font-size:12px}
+.auran-inline-error{color:#a2533e}
+.rn-detail-main{max-width:1500px;padding:42px clamp(20px,6vw,90px) 90px}
+.rn-product-breadcrumb{background:transparent;border:0;padding:18px clamp(20px,6vw,90px);font-size:10px}
+.rn-detail-main-image{background:#eef0e9;border:0;border-radius:0;height:620px}
+.rn-detail-main-image img{mix-blend-mode:multiply}
+.rn-detail-info h1{font:500 clamp(34px,4vw,48px)/1.08 var(--auran-display);color:var(--auran-deep);letter-spacing:-.035em}
+.rn-detail-price strong{color:var(--auran-deep);font-size:24px}
+.rn-detail-price del{color:#929a91}
+.rn-detail-price span{border-radius:0;background:#f2dfd5;color:#8b422c;font-size:9px;letter-spacing:.08em}
+.rn-add-to-bag{border-radius:0;background:var(--auran-deep);height:56px}
+.rn-add-to-bag:hover{background:#2c554a}
+.rn-detail-perks{border-color:var(--auran-line)}
+.rn-detail-perks span{color:#849578}
+.rn-product-description h2,.rn-related-products h2{font-family:var(--auran-display);color:var(--auran-deep)}
+.rn-cart-main,.rn-checkout-main{max-width:1450px;margin:auto;padding:56px clamp(20px,6vw,90px) 90px}
+.rn-cart-heading h1,.rn-checkout-heading h1{font:500 clamp(42px,5vw,60px)/1 var(--auran-display);color:var(--auran-deep)}
+.rn-cart-heading p,.rn-checkout-heading p{font-size:12px;color:#748076}
+.rn-cart-item{border-color:var(--auran-line)}
+.rn-cart-image{background:#eef0e9;border-radius:0}
+.rn-cart-summary,.rn-checkout-summary{background:#fff;border:1px solid var(--auran-line);border-radius:0;box-shadow:none}
+.rn-cart-checkout,.rn-checkout-place{border-radius:0;background:var(--auran-deep)}
+.rn-cart-checkout:hover,.rn-checkout-place:hover{background:#2c554a}
+.rn-cart-empty{background:#fff;border:1px solid var(--auran-line);border-radius:0}
+.rn-cart-empty .rn-button{border-radius:0;background:var(--auran-deep)}
+.rn-checkout-layout{gap:42px}
+.rn-checkout-form input,.rn-checkout-form select,.rn-checkout-form textarea{border-radius:0!important}
+.rn-checkout-summary h2{font-family:var(--auran-display);color:var(--auran-deep)}
+
+@media(max-width:1050px){
+ .auran-primary-nav{gap:16px}.auran-primary-nav a{font-size:11px}
+ .auran-hero{min-height:510px}.auran-hero-image{min-height:510px}
+ .auran-product-grid,.auran-shop-page .rn-product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .auran-collection-card{height:300px}
+}
+@media(max-width:760px){
+ .auran-promo-bar{height:30px;justify-content:center;font-size:8px}.auran-promo-middle,.auran-promo-bar>a{display:none}
+ .auran-main-header{height:65px;grid-template-columns:36px 1fr 1fr;padding:0 16px;gap:8px}
+ .auran-mobile-menu{display:flex;width:30px;height:34px;border:0;background:transparent;flex-direction:column;justify-content:center;gap:6px;padding:4px}
+ .auran-mobile-menu span{height:1px;width:21px;background:var(--auran-deep)}
+ .auran-logo{justify-self:start}.auran-logo-symbol{font-size:39px}.auran-logo-word{font-size:17px}
+ .auran-primary-nav{display:none;position:absolute;left:0;right:0;top:100%;padding:18px 22px 24px;background:#fff;border-top:1px solid var(--auran-line);box-shadow:0 14px 22px #102e2b16;align-items:stretch;flex-direction:column;gap:0}
+ .auran-primary-nav.is-open{display:flex}.auran-primary-nav a{padding:13px 0;border-bottom:1px solid #edf0e9;font-size:13px}
+ .auran-header-actions{gap:11px}.auran-icon-action{font-size:20px}.auran-bag-link>span:not(.auran-bag-icon){display:none}.auran-bag-link{gap:4px}
+ .auran-category-strip{justify-content:flex-start;overflow-x:auto;padding:0 17px;gap:24px;scrollbar-width:none}.auran-category-strip::-webkit-scrollbar{display:none}.auran-category-strip a{white-space:nowrap}
+ .auran-search-panel{padding:14px 16px}.auran-search-panel button{padding:0 12px;font-size:10px}
+ .auran-hero{grid-template-columns:1fr;min-height:0}
+ .auran-hero-copy{padding:52px 25px 32px}.auran-hero h1{font-size:58px;margin:20px 0 17px}
+ .auran-hero-copy>p{font-size:13px;max-width:340px}.auran-hero-ctas{margin-top:25px;gap:18px}.auran-hero-proof{margin-top:35px}
+ .auran-hero-image{min-height:350px}.auran-hero-image>img{height:290px;width:70%}.auran-hero-sticker{width:88px;height:88px;right:10%;top:8%}.auran-hero-sticker strong{font-size:18px}.auran-hero-bottom{font-size:7px;padding:10px 17px}
+ .auran-benefit-bar{grid-template-columns:1fr 1fr;padding:20px 16px;gap:18px}.auran-benefit-bar>div{justify-content:flex-start;border:0;padding-left:5px}.auran-benefit-bar>div>span{font-size:19px}.auran-benefit-bar b{font-size:9px}.auran-benefit-bar small{font-size:8px}
+ .auran-section{padding:62px 18px}.auran-section-heading{align-items:flex-start;flex-direction:column;gap:15px;margin-bottom:23px}.auran-section-heading h2{font-size:39px}.auran-section-heading .auran-line-link{margin:0}
+ .auran-collection-grid{grid-template-columns:1fr 1fr;gap:9px}.auran-collection-card{height:245px}.auran-collection-large{grid-column:1/-1;height:270px}.auran-collection-copy{left:15px;bottom:17px}.auran-collection-copy strong{font-size:25px}.auran-collection-copy small{font-size:7px}
+ .auran-product-grid,.auran-shop-page .rn-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:23px 11px}
+ .auran-product-badges{top:7px;left:7px;gap:4px}.auran-badge{padding:5px 6px;font-size:7px}
+ .auran-product-content{padding-top:9px}.auran-product-title{font-size:10px;min-height:30px}.auran-product-pricing{gap:6px}.auran-product-pricing strong{font-size:11px}.auran-product-pricing del{font-size:9px}
+ .auran-quick-add,.auran-view-product{opacity:1;transform:none;left:6px;right:6px;bottom:6px;min-height:34px;font-size:9px}
+ .auran-editorial{grid-template-columns:1fr}.auran-editorial-image{min-height:330px;height:330px}.auran-editorial-copy{padding:48px 25px}.auran-editorial h2{font-size:43px}.auran-editorial-copy>small{margin-top:30px}
+ .auran-new-section{padding-top:60px}
+ .auran-brand-note{padding:70px 22px}.auran-brand-note h2{font-size:42px}
+ .auran-newsletter{padding:48px 22px;display:block}.auran-newsletter form{margin-top:25px}
+ .auran-footer{padding:45px 22px 18px}.auran-footer-main{grid-template-columns:1fr 1fr;gap:30px 20px;padding-bottom:35px}.auran-footer-brand{grid-column:1/-1}.auran-footer-bottom{flex-wrap:wrap;line-height:1.7}.auran-footer-bottom span:nth-child(2){order:3;width:100%}
+ .auran-shop-page{padding:38px 17px 65px}.auran-shop-intro{padding:15px 0 28px}.auran-shop-intro h1{font-size:49px}
+ .auran-shop-toolbar{flex-direction:column;align-items:stretch;gap:13px}.auran-shop-toolbar .rn-shop-controls{width:100%}.auran-shop-toolbar .rn-shop-search{flex:1;width:auto}.auran-shop-toolbar .rn-shop-controls select{min-width:120px}
+ .rn-detail-main{padding:25px 17px 65px}.rn-detail-main-image{height:390px}.rn-detail-main-image img{padding:20px}
+ .rn-product-breadcrumb{padding:12px 17px}.rn-detail-info h1{font-size:37px}
+ .rn-cart-main,.rn-checkout-main{padding:38px 17px 65px}
+}
+@media(hover:none){.auran-quick-add,.auran-view-product{opacity:1;transform:none}}

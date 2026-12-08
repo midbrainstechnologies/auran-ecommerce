@@ -1,0 +1,91 @@
+
+/* Auran Jewellery wishlist */
+.pm-card { position: relative; }
+.pm-wish.is-saved { color: #a65d64; }
+.pm-wish:disabled { opacity: .65; cursor: wait; }
+.pm-wish-feedback {
+    position: absolute; z-index: 3; top: 44px; right: 10px;
+    max-width: 190px; padding: 6px 9px; border-radius: 4px;
+    background: #fff; color: #5f5651; font-size: 11px;
+    box-shadow: 0 3px 14px rgba(0,0,0,.09);
+}
+.auran-wishlist-panel { margin-top: 24px; }
+.auran-wishlist-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; margin-bottom:18px; }
+.auran-wishlist-heading h2 { margin:5px 0 0; }
+.auran-wishlist-heading h2 em { color:#9b817c; font-style:normal; font-size:.75em; }
+.auran-wishlist-heading > a, .auran-wishlist-empty a { color:#8c625e; text-decoration:underline; text-underline-offset:3px; font-size:13px; }
+.auran-wishlist-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.auran-wishlist-card { display:grid; grid-template-columns:112px minmax(0,1fr); gap:14px; padding:12px; border:1px solid #eee7e1; background:#fff; }
+.auran-wishlist-image { display:flex; align-items:center; justify-content:center; aspect-ratio:1/1; background:#f6f3ef; overflow:hidden; color:#9a8580; text-decoration:none; }
+.auran-wishlist-image img { width:100%; height:100%; object-fit:cover; }
+.auran-wishlist-copy { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:0; }
+.auran-wishlist-name { color:#292522; text-decoration:none; font-weight:600; line-height:1.35; }
+.auran-wishlist-copy > small { color:#807873; font-size:12px; }
+.auran-wishlist-copy > strong { color:#292522; font-size:14px; }
+.auran-stock-ok { color:#55765d !important; }
+.auran-stock-out { color:#a34f4f !important; }
+.auran-wishlist-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:auto; }
+.auran-wishlist-actions button { border:1px solid #302b28; background:#302b28; color:#fff; padding:8px 11px; font-size:11px; cursor:pointer; }
+.auran-wishlist-actions button.auran-wishlist-remove { background:#fff; color:#6d625c; border-color:#ddd4ce; }
+.auran-wishlist-actions button:disabled { opacity:.5; cursor:not-allowed; }
+.auran-wishlist-empty { padding:34px 12px; text-align:center; background:#faf8f5; }
+.auran-wishlist-empty > span { display:block; font-size:32px; color:#b58b87; }
+.auran-detail-wishlist { width:100%; margin-top:10px; padding:13px 16px; border:1px solid #cbbab1; background:transparent; color:#4c403b; letter-spacing:.04em; cursor:pointer; }
+.auran-detail-wishlist:disabled { opacity:.6; cursor:wait; }
+.auran-wishlist-inline-feedback { margin:8px 0 0; color:#80625c; font-size:13px; }
+@media (max-width: 760px) {
+    .auran-wishlist-grid { grid-template-columns:1fr; }
+    .auran-wishlist-card { grid-template-columns:96px minmax(0,1fr); }
+    .auran-wishlist-heading { align-items:flex-start; }
+}
+
+
+/* Shipment tracking and cancellation */
+.auran-order-timeline { display:flex; align-items:flex-start; gap:0; margin:20px 0 24px; padding:16px 12px; background:#faf8f5; }
+.auran-timeline-step { position:relative; display:flex; flex:1; gap:9px; min-width:0; color:#9b928b; font-size:12px; }
+.auran-timeline-step:not(:last-child)::after { content:""; position:absolute; top:7px; left:19px; right:0; height:1px; background:#ded7d1; transform:translateX(7px); }
+.auran-timeline-step.is-done { color:#6d625c; }
+.auran-timeline-dot { position:relative; z-index:1; flex:0 0 14px; width:14px; height:14px; border:1px solid #c9bcb4; border-radius:50%; background:#fff; }
+.auran-timeline-step.is-done .auran-timeline-dot { border-color:#9a716b; background:#9a716b; box-shadow:inset 0 0 0 3px #fff; }
+.auran-timeline-step strong { display:block; font-size:11px; font-weight:600; }
+.auran-timeline-step small { display:block; margin-top:4px; font-size:10px; }
+.auran-tracking-panel { display:flex; justify-content:space-between; align-items:center; gap:16px; margin:14px 0; padding:16px; border:1px solid #e8dfd8; background:#fff; }
+.auran-tracking-panel h4 { margin:5px 0; }
+.auran-tracking-panel p { margin:0 0 4px; font-size:13px; }
+.auran-tracking-panel a { display:inline-block; padding:10px 14px; background:#302b28; color:#fff; text-decoration:none; white-space:nowrap; font-size:12px; }
+.auran-tracking-pending,.auran-cancelled-note { padding:12px 14px; background:#faf6f1; color:#76635b; font-size:13px; }
+.auran-cancel-order-wrap { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:18px; padding-top:16px; border-top:1px solid #eee7e1; }
+.auran-cancel-order-btn { padding:10px 14px; border:1px solid #b66b66; background:#fff; color:#a34f4f; font-size:12px; cursor:pointer; }
+.auran-cancel-order-btn:disabled { opacity:.5; cursor:not-allowed; }
+.auran-cancel-order-wrap small { color:#81756e; font-size:11px; }
+@media(max-width:600px) {
+  .auran-order-timeline { padding:13px 8px; }
+  .auran-timeline-step { gap:5px; }
+  .auran-timeline-step strong { font-size:9px; }
+  .auran-timeline-step small { font-size:8px; }
+  .auran-tracking-panel { align-items:flex-start; flex-direction:column; }
+}
+
+
+/* Customer account left navigation */
+.auran-account-layout { display:grid; grid-template-columns:220px minmax(0,1fr); align-items:start; gap:26px; margin:24px auto 60px; max-width:1240px; }
+.auran-account-sidebar { position:sticky; top:110px; display:flex; flex-direction:column; gap:4px; padding:18px 12px; border:1px solid #eee7e1; background:#fff; }
+.auran-account-sidebar-title { padding:4px 12px 14px; color:#9b817c; font-size:10px; font-weight:700; letter-spacing:.16em; }
+.auran-account-sidebar a,.auran-account-sidebar button { display:flex; align-items:center; justify-content:space-between; width:100%; padding:12px; border:0; border-left:2px solid transparent; background:transparent; color:#5e5550; text-align:left; text-decoration:none; font:inherit; font-size:13px; cursor:pointer; }
+.auran-account-sidebar a:hover,.auran-account-sidebar a:focus-visible { border-left-color:#b98b83; background:#faf7f4; color:#302b28; outline:none; }
+.auran-account-sidebar a span { display:inline-flex; min-width:21px; height:21px; align-items:center; justify-content:center; border-radius:20px; background:#f2ebe6; color:#80645e; font-size:10px; }
+.auran-account-sidebar button { margin-top:12px; border-top:1px solid #eee7e1; color:#9b5551; }
+.auran-account-content { min-width:0; }
+.auran-account-content > .rn-account-panel,.auran-account-content > .rn-account-welcome { margin-top:0; margin-bottom:18px; scroll-margin-top:105px; }
+.auran-account-content .auran-wishlist-panel { margin-top:0; }
+@media(max-width:850px) {
+  .auran-account-layout { grid-template-columns:1fr; gap:14px; margin-top:16px; }
+  .auran-account-sidebar { position:static; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:3px; padding:10px; }
+  .auran-account-sidebar-title { grid-column:1/-1; padding:4px 8px 8px; }
+  .auran-account-sidebar a,.auran-account-sidebar button { justify-content:center; padding:10px 6px; border-left:0; border-bottom:2px solid transparent; background:#faf8f5; font-size:11px; text-align:center; }
+  .auran-account-sidebar a:hover,.auran-account-sidebar a:focus-visible { border-bottom-color:#b98b83; }
+  .auran-account-sidebar button { margin:0; border-top:0; }
+}
+@media(max-width:430px) {
+  .auran-account-sidebar { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

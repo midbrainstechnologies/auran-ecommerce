@@ -1,0 +1,11 @@
+
+/* Quantity changes submit automatically; no separate Update button is needed. */
+.cart-quantity-form input { cursor: pointer; }
+.cart-quantity-form.is-editing input { border-color: #348a91; }
+.cart-auto-update-hint {
+    flex-basis: 100%;
+    color: #74858d;
+    font-size: 9px;
+    line-height: 1.4;
+    margin-top: 2px;
+}

@@ -1,0 +1,2 @@
+// Temporary React foundation preview. Existing Blade storefront routes remain unchanged.
+Route::view('/react-preview', 'react-preview')->name('storefront.react-preview');

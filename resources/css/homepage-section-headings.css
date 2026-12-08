@@ -1,0 +1,68 @@
+/* Auran homepage section heading treatment */
+.auran-home-section-heading {
+    display: flex !important;
+    justify-content: center !important;
+    text-align: center !important;
+    width: 100%;
+    margin: 0 auto 26px !important;
+}
+.auran-home-section-heading > div {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+.auran-home-section-heading h2 {
+    margin: 0 !important;
+    color: #302824;
+    font-family: 'Playfair Display', Georgia, serif !important;
+    font-size: clamp(24px, 2.2vw, 32px) !important;
+    font-weight: 500 !important;
+    letter-spacing: .01em;
+    line-height: 1.2;
+}
+.auran-home-section-heading p {
+    margin: 9px 0 0 !important;
+    color: #81766f;
+    font-size: 13px;
+    line-height: 1.6;
+    letter-spacing: .015em;
+}
+.auran-heading-ornament {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 74px;
+    height: 12px;
+    margin: 0 auto 9px;
+    position: relative;
+}
+.auran-heading-ornament::before,
+.auran-heading-ornament::after {
+    content: '';
+    width: 27px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #b99870);
+}
+.auran-heading-ornament::after {
+    transform: scaleX(-1);
+}
+.auran-heading-ornament {
+    background: radial-gradient(circle at center, #b99870 0 2px, transparent 2.5px);
+}
+.pm-featured-collections {
+    margin-top: 24px !important;
+    margin-bottom: 54px !important;
+}
+.pm-featured-collections .pm-featured-collection-grid {
+    margin-top: 0;
+}
+/* .pm-home-product-section {
+    margin-top: 48px;
+} */
+@media (max-width: 760px) {
+    .auran-home-section-heading { margin-bottom: 20px !important; }
+    .auran-home-section-heading p { font-size: 12px; }
+    .pm-featured-collections { margin-bottom: 38px !important; }
+}

@@ -1,0 +1,16 @@
+
+/* Auran: make the connected Add to Bag form visibly interactive */
+.product-purchase-form .detail-add-button,
+.detail-add-button {
+    cursor: pointer !important;
+    opacity: 1 !important;
+}
+.product-purchase-form .detail-add-button:hover,
+.detail-add-button:hover {
+    filter: brightness(.92);
+}
+.product-purchase-form .detail-add-button:disabled,
+.detail-add-button:disabled {
+    cursor: not-allowed !important;
+    opacity: .55 !important;
+}

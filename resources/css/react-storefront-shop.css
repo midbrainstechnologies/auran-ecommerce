@@ -1,0 +1,115 @@
+/* ==========================================================================
+   Shop / product listing — layout only. The product card and grid columns
+   (--rn-cols) are defined in react-storefront.css.
+   ========================================================================== */
+
+.rn-shop-main { max-width: 1440px; margin: auto; padding: 64px var(--rn-gutter) 96px; }
+
+.rn-shop-hero { padding-bottom: 52px; }
+
+.rn-shop-hero h1 {
+    margin: 22px 0 16px;
+    font: 500 clamp(44px, 6vw, 72px) / 1 var(--rn-font-display);
+    letter-spacing: -.025em;
+}
+
+.rn-shop-hero h1 em { color: var(--rn-secondary-text); }
+.rn-shop-hero p { max-width: 520px; margin: 0; color: var(--rn-ink-soft); font-size: 15px; line-height: 1.7; }
+
+.rn-shop-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 22px 0 28px;
+    border-top: 1px solid var(--rn-border);
+}
+
+.rn-shop-count { font-size: 13px; font-weight: 600; }
+.rn-shop-count span { margin-left: 8px; color: var(--rn-ink-muted); font-weight: 400; }
+
+.rn-shop-controls { display: flex; align-items: center; gap: 12px; }
+
+.rn-shop-search {
+    display: flex;
+    align-items: center;
+    width: 280px;
+    min-width: 0;
+    height: 50px;
+    padding: 0 6px 0 16px;
+    border: 1px solid var(--rn-border-strong);
+    border-radius: var(--rn-r-md);
+    background: var(--rn-surface);
+    transition: border-color var(--rn-ease), box-shadow var(--rn-ease);
+}
+
+.rn-shop-search:hover { border-color: var(--rn-secondary); }
+.rn-shop-search:focus-within { border-color: var(--rn-brand); box-shadow: var(--rn-focus-ring); }
+
+.rn-shop-search input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--rn-ink);
+    font-size: 14px;
+}
+
+.rn-shop-search button {
+    width: 38px;
+    height: 38px;
+    border: 0;
+    border-radius: var(--rn-r-sm);
+    background: transparent;
+    color: var(--rn-brand);
+    font-size: 20px;
+    cursor: pointer;
+    transition: background-color var(--rn-ease);
+}
+
+.rn-shop-search button:hover { background: var(--rn-secondary-tint); }
+
+.rn-shop-controls select { width: auto; min-width: 170px; font-size: 14px; }
+
+.rn-shop-grid { display: grid; grid-template-columns: repeat(var(--rn-cols), minmax(0, 1fr)); gap: 36px 20px; }
+
+.rn-pagination { display: flex; align-items: center; justify-content: center; gap: 24px; margin: 56px 0 0; color: var(--rn-ink-soft); font-size: 13px; }
+
+.rn-pagination button,
+.rn-shop-empty button {
+    height: 46px;
+    padding: 0 22px;
+    border: 1px solid var(--rn-border-strong);
+    border-radius: var(--rn-r-md);
+    background: var(--rn-surface);
+    color: var(--rn-brand);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--rn-ease), color var(--rn-ease), border-color var(--rn-ease);
+}
+
+.rn-pagination button:hover:not(:disabled),
+.rn-shop-empty button:hover { background: var(--rn-brand); border-color: var(--rn-brand); color: #fff; }
+
+.rn-pagination button:disabled { opacity: .35; cursor: not-allowed; }
+
+.rn-shop-empty { padding: 80px 20px; text-align: center; }
+.rn-shop-empty > span { color: var(--rn-secondary-text); font-size: 26px; }
+.rn-shop-empty h2 { margin: 12px 0; font: 500 32px var(--rn-font-display); }
+.rn-shop-empty p { margin: 0 0 24px; color: var(--rn-ink-soft); font-size: 15px; }
+
+@media (max-width: 620px) {
+    .rn-shop-main { padding: 40px var(--rn-gutter) 64px; }
+    .rn-shop-toolbar { flex-direction: column; align-items: stretch; }
+    .rn-shop-controls { width: 100%; }
+    .rn-shop-search { flex: 1; width: auto; }
+    .rn-shop-controls select { min-width: 128px; }
+    .rn-shop-grid { gap: 26px 12px; }
+    .rn-shop-grid .rn-product-info { display: block; }
+    .rn-pagination { gap: 12px; }
+    .rn-pagination button { padding: 0 16px; }
+    .rn-pagination span { font-size: 12px; }
+}

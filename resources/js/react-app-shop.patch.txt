@@ -1,0 +1,12 @@
+Apply these two edits to resources/js/react-app.jsx:
+
+1. Add this import:
+   import ShopPage from './pages/ShopPage';
+
+2. Replace the existing App() function at the bottom with:
+   function App() {
+       const isShopPage = window.location.pathname === '/shop';
+       return <BrowserRouter>{isShopPage ? <div className="rn-shell"><Header /><ShopPage /><footer className="rn-footer"><span>© {new Date().getFullYear()} Midbrains Ecommerce</span><span>Thoughtfully chosen. Simply lived.</span><a href="/">Back to home ↗</a></footer></div> : <HomePage />}</BrowserRouter>;
+   }
+
+Do not replace the entire React entry point; keep the homepage components already working.

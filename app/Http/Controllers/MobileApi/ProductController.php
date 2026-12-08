@@ -1,0 +1,178 @@
+<?php
+
+namespace App\Http\Controllers\MobileApi;
+
+use App\Support\MobileApi\Catalog;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class ProductController extends BaseController
+{
+    /**
+     * POST|GET /api/products
+     * - product_id            → full product detail (images, variants, reviews, related)
+     * - otherwise             → paginated list. Filters: q, category_id, subcategory_id,
+     *                           child_category_id, brand_id, min_price, max_price, in_stock,
+     *                           sort (featured|bestseller|latest|name|price_low|price_high|discount),
+     *                           page, per_page (max 50)
+     */
+    public function products(Request $request): JsonResponse
+    {
+        $data = $this->input($request, [
+            'product_id' => ['nullable', 'integer', 'min:1'],
+            'q' => ['nullable', 'string', 'max:100'],
+            'category_id' => ['nullable', 'integer', 'min:1'],
+            'subcategory_id' => ['nullable', 'integer', 'min:1'],
+            'child_category_id' => ['nullable', 'integer', 'min:1'],
+            'brand_id' => ['nullable', 'integer', 'min:1'],
+            'min_price' => ['nullable', 'numeric', 'min:0'],
+            'max_price' => ['nullable', 'numeric', 'min:0'],
+            'in_stock' => ['nullable', 'boolean'],
+            'sort' => ['nullable', 'in:featured,bestseller,latest,name,price_low,price_high,discount'],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        if (isset($data['min_price'], $data['max_price']) && (float) $data['min_price'] > (float) $data['max_price']) {
+            return $this->fail('Minimum price cannot be greater than maximum price.');
+        }
+
+        return !empty($data['product_id'])
+            ? $this->detail($request, (int) $data['product_id'])
+            : $this->listing($request, $data);
+    }
+
+    private function listing(Request $request, array $f): JsonResponse
+    {
+        $db = $this->db();
+        $userId = (int) $this->user($request)->id;
+
+        $variantPrices = $db->table('stock_table')
+            ->selectRaw('product_id, MIN(selling_price) as min_price, MIN(mrp_price) as min_mrp')
+            ->where('status', '1')->where('stock_left', '>', 0)->groupBy('product_id');
+
+        $query = $db->table('product')
+            ->leftJoinSub($variantPrices, 'vp', 'vp.product_id', '=', 'product.id')
+            ->where('product.status', '1')
+            ->select([
+                'product.id', 'product.product_name', 'product.product_photo', 'product.mrp', 'product.selling',
+                'product.is_featured', 'product.is_bestseller', 'product.is_new',
+            ]);
+
+        if (!empty($f['q'])) {
+            $term = '%' . trim($f['q']) . '%';
+            $query->where(fn ($q) => $q->where('product.product_name', 'like', $term)
+                ->orWhere('product.search_keyword', 'like', $term)->orWhere('product.temp_id', 'like', $term));
+        }
+
+        if (!empty($f['category_id'])) {
+            $id = (int) $f['category_id'];
+            $query->where(function ($q) use ($id) {
+                $q->where('product.catagory_id', (string) $id)
+                    ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('product_categories as pc')
+                        ->whereColumn('pc.product_id', 'product.id')->where('pc.category_id', $id))
+                    ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('product_sub_categories as psc')
+                        ->join('sub_category as sc', 'sc.id', '=', 'psc.sub_category_id')
+                        ->whereColumn('psc.product_id', 'product.id')->where('sc.cat_id', (string) $id));
+            });
+        }
+        if (!empty($f['subcategory_id'])) {
+            $id = (int) $f['subcategory_id'];
+            $query->where(fn ($q) => $q->where('product.sub_catagory_id', (string) $id)
+                ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('product_sub_categories as psc')
+                    ->whereColumn('psc.product_id', 'product.id')->where('psc.sub_category_id', $id)));
+        }
+        if (!empty($f['child_category_id'])) {
+            $query->where('product.child_catagory_id', (string) $f['child_category_id']);
+        }
+        if (!empty($f['brand_id'])) {
+            $query->where('product.brand_id', (string) $f['brand_id']);
+        }
+
+        $price = 'COALESCE(vp.min_price, product.selling)';
+        $mrp = 'COALESCE(vp.min_mrp, product.mrp)';
+        if (isset($f['min_price'])) {
+            $query->whereRaw("{$price} >= ?", [(float) $f['min_price']]);
+        }
+        if (isset($f['max_price'])) {
+            $query->whereRaw("{$price} <= ?", [(float) $f['max_price']]);
+        }
+        if (!empty($f['in_stock'])) {
+            $query->whereNotNull('vp.product_id');
+        }
+
+        match ($f['sort'] ?? 'featured') {
+            'price_low' => $query->orderByRaw("{$price} ASC"),
+            'price_high' => $query->orderByRaw("{$price} DESC"),
+            'name' => $query->orderBy('product.product_name'),
+            'discount' => $query->orderByRaw("({$mrp} - {$price}) DESC"),
+            'bestseller' => $query->orderByDesc('product.is_bestseller')->orderByDesc('product.is_featured')->orderByDesc('product.id'),
+            'latest' => $query->orderByDesc('product.id'),
+            default => $query->orderByDesc('product.is_featured')->orderByDesc('product.is_bestseller')
+                ->orderBy('product.featured_order')->orderByDesc('product.id'),
+        };
+
+        $paginator = $query->paginate((int) ($f['per_page'] ?? 12));
+
+        return $this->ok($paginator->total() ? 'Products fetched successfully.' : 'No products found.', [
+            'products' => Catalog::cards(collect($paginator->items()), $userId),
+            'pagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ],
+        ]);
+    }
+
+    private function detail(Request $request, int $id): JsonResponse
+    {
+        $db = $this->db();
+        $userId = (int) $this->user($request)->id;
+
+        $p = $db->table('product')->where('id', $id)->where('status', '1')->first();
+        if (!$p) {
+            return $this->fail('Product not found.', 404);
+        }
+
+        $images = collect([$this->imageUrl($p->product_photo)])
+            ->merge($db->table('product_image')->where('product_id', $p->id)->orderBy('id')
+                ->get()->map(fn ($i) => $this->imageUrl($i->file_path ?: $i->file_name)))
+            ->filter()->unique()->values();
+
+        $variants = Catalog::variants($p->id);
+        $card = Catalog::cards(collect([$p]), $userId)[0];
+
+        $categoryIds = $db->table('product_categories')->where('product_id', $p->id)->pluck('category_id')->map(fn ($i) => (string) $i)->all();
+        if ((int) $p->catagory_id > 0) {
+            $categoryIds[] = (string) $p->catagory_id;
+        }
+        $related = collect();
+        if ($categoryIds) {
+            $related = $db->table('product')->select(['id', 'product_name', 'product_photo', 'mrp', 'selling', 'is_featured', 'is_bestseller', 'is_new'])
+                ->where('status', '1')->where('id', '!=', $p->id)
+                ->where(fn ($q) => $q->whereIn('catagory_id', array_unique($categoryIds))
+                    ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('product_categories as pc')
+                        ->whereColumn('pc.product_id', 'product.id')->whereIn('pc.category_id', array_unique($categoryIds))))
+                ->orderByDesc('is_bestseller')->orderByDesc('id')->limit(8)->get();
+        }
+
+        $reviews = $db->table('product_reviews as r')->leftJoin('user as u', 'u.id', '=', 'r.user_id')
+            ->where('r.product_id', $p->id)->where('r.status', 'approved')
+            ->orderByDesc('r.created_at')->limit(20)
+            ->get(['r.id', 'r.rating', 'r.title', 'r.review', 'r.created_at', 'u.name as customer_name']);
+
+        return $this->ok('Product fetched successfully.', [
+            'product' => $card + [
+                'description' => trim(strip_tags((string) $p->product_description)),
+                'images' => $images,
+                'variants' => $variants->all(),
+                'reviews' => $reviews->map(fn ($r) => [
+                    'id' => (int) $r->id, 'rating' => (int) $r->rating, 'title' => $r->title, 'review' => $r->review,
+                    'customer_name' => $r->customer_name ?: 'Verified customer', 'created_at' => $r->created_at,
+                ])->values(),
+            ],
+            'related_products' => Catalog::cards($related, $userId),
+        ]);
+    }
+}

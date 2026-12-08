@@ -1,0 +1,66 @@
+name: Deploy to cPanel
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Some Laravel CSS/JS imports files from vendor/
+      - run: composer install --no-dev --no-interaction --no-scripts --prefer-dist
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Upload Laravel code
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_CODE_USERNAME }}
+          password: ${{ secrets.FTP_CODE_PASSWORD }}
+          protocol: ftps
+          local-dir: ./
+          server-dir: ./
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            vendor/**
+            storage/**
+            public/**
+            bootstrap/cache/**
+            .env
+            .env.*
+
+      - name: Upload public files and build
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_WEB_USERNAME }}
+          password: ${{ secrets.FTP_WEB_PASSWORD }}
+          protocol: ftps
+          local-dir: ./public/
+          server-dir: ./
+          exclude: |
+            **/.git*
+            index.php
+            .htaccess
+            hot
+            storage
+            storage/**

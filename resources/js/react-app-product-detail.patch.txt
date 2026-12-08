@@ -1,0 +1,14 @@
+Integrate ProductDetailPage into your existing resources/js/react-app.jsx.
+
+1. Add import:
+   import ProductDetailPage from './pages/ProductDetailPage';
+
+2. Inside your existing <Routes>, add the product detail route BEFORE any catch-all route:
+   <Route path="/products/:productId" element={<ProductDetailPage />} />
+
+3. Keep your current homepage and /shop route rendering exactly as they are.
+   If your App currently chooses pages using window.location.pathname, add:
+   const isProductPage = /^\/products\/\d+$/.test(window.location.pathname);
+   and render ProductDetailPage for that path.
+
+IMPORTANT: Keep the shared Header and footer visible around ProductDetailPage. Do not replace your whole React entry point with this patch.
