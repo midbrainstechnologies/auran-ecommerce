@@ -165,6 +165,7 @@ class ProductController extends BaseController
         return $this->ok('Product fetched successfully.', [
             'product' => $card + [
                 'description' => trim(strip_tags((string) $p->product_description)),
+                'specifications' => $this->decodeSpecifications($p->product_specifications ?? null),
                 'images' => $images,
                 'variants' => $variants->all(),
                 'reviews' => $reviews->map(fn ($r) => [
@@ -175,4 +176,19 @@ class ProductController extends BaseController
             'related_products' => Catalog::cards($related, $userId),
         ]);
     }
+
+    private function decodeSpecifications($value): array
+    {
+        $rows = json_decode((string) $value, true);
+        if (!is_array($rows)) return [];
+
+        return collect($rows)->filter(fn ($row) => is_array($row)
+                && trim((string) ($row['key'] ?? '')) !== ''
+                && trim((string) ($row['value'] ?? '')) !== '')
+            ->map(fn ($row) => [
+                'key' => trim((string) $row['key']),
+                'value' => trim((string) $row['value']),
+            ])->values()->all();
+    }
+
 }

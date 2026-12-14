@@ -158,7 +158,7 @@ class ProductController extends Controller
                 'is_bestseller' => $data['is_bestseller'], 'is_new' => $data['is_new'],
                 'product_name' => $data['product_name'], 'product_photo' => $mainImage,
                 'meta_dis' => $data['meta_dis'] ?? '', 'meta_keyword' => $data['meta_keyword'] ?? '',
-                'product_description' => $data['product_description'] ?? '', 'search_keyword' => $data['search_keyword'] ?? '',
+                'product_description' => $data['product_description'] ?? '', 'product_specifications' => json_encode($data['product_specifications'] ?? [], JSON_UNESCAPED_UNICODE), 'search_keyword' => $data['search_keyword'] ?? '',
                 'mrp' => $data['mrp'], 'selling' => $data['selling'],
                 'shopkeeper_mrp' => $data['shopkeeper_mrp'], 'shopkeeper_selling' => $data['shopkeeper_selling'],
             ]);
@@ -199,7 +199,7 @@ class ProductController extends Controller
                 'is_bestseller' => $data['is_bestseller'], 'is_new' => $data['is_new'],
                 'product_name' => $data['product_name'], 'product_photo' => $image,
                 'meta_dis' => $data['meta_dis'] ?? '', 'meta_keyword' => $data['meta_keyword'] ?? '',
-                'product_description' => $data['product_description'] ?? '', 'search_keyword' => $data['search_keyword'] ?? '',
+                'product_description' => $data['product_description'] ?? '', 'product_specifications' => json_encode($data['product_specifications'] ?? [], JSON_UNESCAPED_UNICODE), 'search_keyword' => $data['search_keyword'] ?? '',
                 'mrp' => $data['mrp'], 'selling' => $data['selling'],
                 'shopkeeper_mrp' => $data['shopkeeper_mrp'], 'shopkeeper_selling' => $data['shopkeeper_selling'],
             ]);
@@ -304,6 +304,9 @@ class ProductController extends Controller
             'product_photo' => ['nullable','image','max:5120'], 'gallery_images.*' => ['nullable','image','max:5120'],
             'meta_dis' => ['nullable','string'], 'meta_keyword' => ['nullable','string'],
             'product_description' => ['nullable','string'], 'search_keyword' => ['nullable','string'],
+            'product_specifications' => ['nullable','array'],
+            'product_specifications.*.key' => ['nullable','string','max:150'],
+            'product_specifications.*.value' => ['nullable','string','max:1000'],
             'mrp' => ['required','integer','min:0'], 'selling' => ['required','integer','min:0'],
             'shopkeeper_mrp' => ['nullable','integer','min:0'], 'shopkeeper_selling' => ['nullable','integer','min:0'],
             'variants' => ['required','array','min:1'], 'variants.*.id' => ['nullable','integer'],
@@ -317,6 +320,13 @@ class ProductController extends Controller
         $data['is_bestseller'] = $request->boolean('is_bestseller') ? 1 : 0;
         $data['is_new']        = $request->boolean('is_new') ? 1 : 0;
         $data['featured_order'] = (int) ($data['featured_order'] ?? 0);
+        $data['product_specifications'] = collect($data['product_specifications'] ?? [])
+            ->map(fn ($row) => [
+                'key' => trim((string) ($row['key'] ?? '')),
+                'value' => trim((string) ($row['value'] ?? '')),
+            ])
+            ->filter(fn ($row) => $row['key'] !== '' && $row['value'] !== '')
+            ->values()->all();
 
         foreach (($data['variants'] ?? []) as $i => $variant) {
             if ((int)$variant['stock_left'] > (int)$variant['stock']) {

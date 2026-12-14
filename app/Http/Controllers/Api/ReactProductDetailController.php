@@ -184,6 +184,21 @@ class ReactProductDetailController extends Controller
                 'id' => (int) $item->id,
                 'name' => (string) $item->product_name,
                 'description' => trim(strip_tags((string) $item->product_description)),
+                'specifications' => (function () use ($item) {
+                    $raw = $item->product_specifications ?? null;
+                    if (is_string($raw)) {
+                        $raw = json_decode($raw, true);
+                    }
+                    if (!is_array($raw)) {
+                        return [];
+                    }
+                    return collect($raw)->map(function ($spec) {
+                        if (!is_array($spec)) return null;
+                        $key = trim((string) ($spec['key'] ?? ''));
+                        $value = trim((string) ($spec['value'] ?? ''));
+                        return $key !== '' && $value !== '' ? ['key' => $key, 'value' => $value] : null;
+                    })->filter()->values()->all();
+                })(),
                 'price' => is_numeric($item->selling) ? (float) $item->selling : null,
                 'mrp' => is_numeric($item->mrp) ? (float) $item->mrp : null,
                 'is_featured' => (int) $item->is_featured === 1,

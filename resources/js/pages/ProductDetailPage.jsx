@@ -204,7 +204,7 @@ export default function ProductDetailPage() {
                     {Number(data.reviews?.count || 0) > 0 && <a className="rn-detail-rating-link" href="#reviews"><span>{'★'.repeat(Math.round(Number(data.reviews.average || 0)))}{'☆'.repeat(5-Math.round(Number(data.reviews.average || 0)))}</span> {Number(data.reviews.average).toFixed(1)} · {data.reviews.count} reviews</a>}
                     <div className="rn-detail-price"><strong>{money(currentPrice)}</strong>{save > 0 && <><del>{money(currentMrp)}</del><span>You save {money(save)}</span></>}</div>
                     <div className="rn-detail-divider" />
-                    <p className="rn-detail-intro">A thoughtful piece to treasure and wear your way. Explore the details and choose the option that works for you.</p>
+                    <p className="rn-detail-intro">{product.description?.trim() || 'A thoughtful piece to treasure and wear your way. Explore the details and choose the option that works for you.'}</p>
 
                     <form onSubmit={addToBag} className="rn-purchase-form">
                         <input type="hidden" name="_token" value={csrf} />
@@ -252,9 +252,21 @@ export default function ProductDetailPage() {
                     </form>
                     <p className="rn-cart-note">Your selected size and finish are checked against live stock when you add an item.</p>
                     <div className="rn-detail-perks"><div><span>01</span><p>Thoughtfully selected essentials</p></div><div><span>02</span><p>Secure checkout experience</p></div><div><span>03</span><p>Support when you need it</p></div></div>
-                    <section className="rn-product-description"><h2>A little more about it</h2><p>{product.description || 'More product information will be added soon.'}</p></section>
                 </div>
             </section>
+
+            {Array.isArray(product.specifications) && product.specifications.length > 0 && <section className="rn-product-specifications" aria-labelledby="rn-specifications-title">
+                <div className="rn-specifications-heading">
+                    <div className="rn-eyebrow">THE DETAILS</div>
+                    <h2 id="rn-specifications-title">Product specifications</h2>
+                </div>
+                <dl className="rn-specifications-grid">
+                    {product.specifications.map((spec, index) => <div className="rn-specification-item" key={`${spec.key}-${index}`}>
+                        <dt>{spec.key}</dt>
+                        <dd>{spec.value}</dd>
+                    </div>)}
+                </dl>
+            </section>}
 
             <section className="rn-product-reviews" id="reviews">
                 <div className="rn-eyebrow">CUSTOMER FEEDBACK</div>
