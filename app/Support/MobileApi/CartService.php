@@ -120,12 +120,15 @@ class CartService
 
         $shippingRule = $db->table('shipping')->where('status', '1')->orderBy('id')->first();
         $shipping = 0.0;
-        if ($shippingRule && $shippingRule->typ === 'range') {
-            if ($subtotal < (float) $shippingRule->range) {
+
+        if ($subtotal > 0) {
+            if ($shippingRule && $shippingRule->typ === 'range') {
+                if ($subtotal < (float) $shippingRule->range) {
+                    $shipping = (float) $shippingRule->amt;
+                }
+            } elseif ($shippingRule) {
                 $shipping = (float) $shippingRule->amt;
             }
-        } elseif ($shippingRule) {
-            $shipping = (float) $shippingRule->amt;
         }
 
         $gstRule = $db->table('gst')->where('igst', '!=', '')->first();

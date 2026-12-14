@@ -45,24 +45,44 @@ class ProductController extends BaseController
     private function listing(Request $request, array $f): JsonResponse
     {
         $db = $this->db();
+
         $user = $this->user($request);
         $userId = $user ? (int) $user->id : null;
 
         $variantPrices = $db->table('stock_table')
-            ->selectRaw('product_id, MIN(selling_price) as min_price, MIN(mrp_price) as min_mrp')
-            ->where('status', '1')->where('stock_left', '>', 0)->groupBy('product_id');
+            ->selectRaw('
+        product_id,
+        MIN(selling_price) as min_price,
+        MIN(mrp_price) as min_mrp,
+        MAX(
+            CASE
+                WHEN mrp_price > selling_price AND mrp_price > 0
+                THEN ((mrp_price - selling_price) / mrp_price) * 100
+                ELSE 0
+            END
+        ) as max_discount
+    ')
+            ->where('status', '1')
+            ->where('stock_left', '>', 0)
+            ->groupBy('product_id');
 
         $query = $db->table('product')
             ->leftJoinSub($variantPrices, 'vp', 'vp.product_id', '=', 'product.id')
             ->where('product.status', '1')
             ->select([
-                'product.id', 'product.product_name', 'product.product_photo', 'product.mrp', 'product.selling',
-                'product.is_featured', 'product.is_bestseller', 'product.is_new',
+                'product.id',
+                'product.product_name',
+                'product.product_photo',
+                'product.mrp',
+                'product.selling',
+                'product.is_featured',
+                'product.is_bestseller',
+                'product.is_new',
             ]);
 
         if (!empty($f['q'])) {
             $term = '%' . trim($f['q']) . '%';
-            $query->where(fn ($q) => $q->where('product.product_name', 'like', $term)
+            $query->where(fn($q) => $q->where('product.product_name', 'like', $term)
                 ->orWhere('product.search_keyword', 'like', $term)->orWhere('product.temp_id', 'like', $term));
         }
 
@@ -70,17 +90,17 @@ class ProductController extends BaseController
             $id = (int) $f['category_id'];
             $query->where(function ($q) use ($id) {
                 $q->where('product.catagory_id', (string) $id)
-                    ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('product_categories as pc')
+                    ->orWhereExists(fn($s) => $s->selectRaw('1')->from('product_categories as pc')
                         ->whereColumn('pc.product_id', 'product.id')->where('pc.category_id', $id))
-                    ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('product_sub_categories as psc')
+                    ->orWhereExists(fn($s) => $s->selectRaw('1')->from('product_sub_categories as psc')
                         ->join('sub_category as sc', 'sc.id', '=', 'psc.sub_category_id')
                         ->whereColumn('psc.product_id', 'product.id')->where('sc.cat_id', (string) $id));
             });
         }
         if (!empty($f['subcategory_id'])) {
             $id = (int) $f['subcategory_id'];
-            $query->where(fn ($q) => $q->where('product.sub_catagory_id', (string) $id)
-                ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('product_sub_categories as psc')
+            $query->where(fn($q) => $q->where('product.sub_catagory_id', (string) $id)
+                ->orWhereExists(fn($s) => $s->selectRaw('1')->from('product_sub_categories as psc')
                     ->whereColumn('psc.product_id', 'product.id')->where('psc.sub_category_id', $id)));
         }
         if (!empty($f['child_category_id'])) {
@@ -98,15 +118,20 @@ class ProductController extends BaseController
         if (isset($f['max_price'])) {
             $query->whereRaw("{$price} <= ?", [(float) $f['max_price']]);
         }
-        if (!empty($f['in_stock'])) {
-            $query->whereNotNull('vp.product_id');
+        if (isset($f['in_stock'])) {
+            if ((bool) $f['in_stock']) {
+                $query->whereNotNull('vp.product_id');
+            } else {
+                $query->whereNull('vp.product_id');
+            }
         }
 
         match ($f['sort'] ?? 'featured') {
             'price_low' => $query->orderByRaw("{$price} ASC"),
             'price_high' => $query->orderByRaw("{$price} DESC"),
-            'name' => $query->orderBy('product.product_name'),
-            'discount' => $query->orderByRaw("({$mrp} - {$price}) DESC"),
+            'name' => $query->orderByRaw('LOWER(TRIM(product.product_name)) ASC')
+                ->orderBy('product.id'),
+            'discount' => $query->orderByRaw('COALESCE(vp.max_discount, 0) DESC'),
             'bestseller' => $query->orderByDesc('product.is_bestseller')->orderByDesc('product.is_featured')->orderByDesc('product.id'),
             'latest' => $query->orderByDesc('product.id'),
             default => $query->orderByDesc('product.is_featured')->orderByDesc('product.is_bestseller')
@@ -139,13 +164,13 @@ class ProductController extends BaseController
 
         $images = collect([$this->imageUrl($p->product_photo)])
             ->merge($db->table('product_image')->where('product_id', $p->id)->orderBy('id')
-                ->get()->map(fn ($i) => $this->imageUrl($i->file_path ?: $i->file_name)))
+                ->get()->map(fn($i) => $this->imageUrl($i->file_path ?: $i->file_name)))
             ->filter()->unique()->values();
 
         $variants = Catalog::variants($p->id);
         $card = Catalog::cards(collect([$p]), $userId)[0];
 
-        $categoryIds = $db->table('product_categories')->where('product_id', $p->id)->pluck('category_id')->map(fn ($i) => (string) $i)->all();
+        $categoryIds = $db->table('product_categories')->where('product_id', $p->id)->pluck('category_id')->map(fn($i) => (string) $i)->all();
         if ((int) $p->catagory_id > 0) {
             $categoryIds[] = (string) $p->catagory_id;
         }
@@ -153,16 +178,44 @@ class ProductController extends BaseController
         if ($categoryIds) {
             $related = $db->table('product')->select(['id', 'product_name', 'product_photo', 'mrp', 'selling', 'is_featured', 'is_bestseller', 'is_new'])
                 ->where('status', '1')->where('id', '!=', $p->id)
-                ->where(fn ($q) => $q->whereIn('catagory_id', array_unique($categoryIds))
-                    ->orWhereExists(fn ($s) => $s->selectRaw('1')->from('product_categories as pc')
+                ->where(fn($q) => $q->whereIn('catagory_id', array_unique($categoryIds))
+                    ->orWhereExists(fn($s) => $s->selectRaw('1')->from('product_categories as pc')
                         ->whereColumn('pc.product_id', 'product.id')->whereIn('pc.category_id', array_unique($categoryIds))))
                 ->orderByDesc('is_bestseller')->orderByDesc('id')->limit(8)->get();
         }
 
-        $reviews = $db->table('product_reviews as r')->leftJoin('user as u', 'u.id', '=', 'r.user_id')
-            ->where('r.product_id', $p->id)->where('r.status', 'approved')
-            ->orderByDesc('r.created_at')->limit(20)
-            ->get(['r.id', 'r.rating', 'r.title', 'r.review', 'r.created_at', 'u.name as customer_name']);
+
+        $reviews = $db->table('product_reviews as r')
+            ->leftJoin('user as u', 'u.id', '=', 'r.user_id')
+            ->where('r.product_id', $p->id)
+            ->where('r.status', 'approved')
+            ->orderByDesc('r.created_at')
+            ->limit(20)
+            ->get([
+                'r.id',
+                'r.rating',
+                'r.title',
+                'r.review',
+                'r.created_at',
+                'u.name as customer_name',
+            ]);
+
+        $reviewIds = $reviews->pluck('id')->all();
+
+        $reviewMedia = $reviewIds
+            ? $db->table('product_review_media')
+            ->whereIn('review_id', $reviewIds)
+            ->where('status', 'approved')
+            ->orderBy('id')
+            ->get([
+                'id',
+                'review_id',
+                'media_type',
+                'file_path',
+            ])
+            ->groupBy('review_id')
+            : collect();
+
 
         return $this->ok('Product fetched successfully.', [
             'product' => $card + [
@@ -170,10 +223,22 @@ class ProductController extends BaseController
                 'specifications' => $this->decodeSpecifications($p->product_specifications ?? null),
                 'images' => $images,
                 'variants' => $variants->all(),
-                'reviews' => $reviews->map(fn ($r) => [
-                    'id' => (int) $r->id, 'rating' => (int) $r->rating, 'title' => $r->title, 'review' => $r->review,
-                    'customer_name' => $r->customer_name ?: 'Verified customer', 'created_at' => $r->created_at,
+
+                'reviews' => $reviews->map(fn($r) => [
+                    'id' => (int) $r->id,
+                    'rating' => (int) $r->rating,
+                    'title' => $r->title,
+                    'review' => $r->review,
+                    'customer_name' => $r->customer_name ?: 'Verified customer',
+                    'created_at' => $r->created_at,
+                    'media' => ($reviewMedia->get($r->id) ?? collect())
+                        ->map(fn($m) => [
+                            'id' => (int) $m->id,
+                            'media_type' => $m->media_type,
+                            'url' => $this->imageUrl($m->file_path),
+                        ])->values(),
                 ])->values(),
+
             ],
             'related_products' => Catalog::cards($related, $userId),
         ]);
@@ -182,15 +247,16 @@ class ProductController extends BaseController
     private function decodeSpecifications($value): array
     {
         $rows = json_decode((string) $value, true);
-        if (!is_array($rows)) return [];
+        if (!is_array($rows)) {
+            return [];
+        }
 
-        return collect($rows)->filter(fn ($row) => is_array($row)
-                && trim((string) ($row['key'] ?? '')) !== ''
-                && trim((string) ($row['value'] ?? '')) !== '')
-            ->map(fn ($row) => [
+        return collect($rows)->filter(fn($row) => is_array($row)
+            && trim((string) ($row['key'] ?? '')) !== ''
+            && trim((string) ($row['value'] ?? '')) !== '')
+            ->map(fn($row) => [
                 'key' => trim((string) $row['key']),
                 'value' => trim((string) $row['value']),
             ])->values()->all();
     }
-
 }

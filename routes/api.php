@@ -11,6 +11,7 @@ use App\Http\Controllers\MobileApi\OrderController;
 use App\Http\Controllers\MobileApi\ProductController;
 use App\Http\Controllers\MobileApi\ProfileController;
 use App\Http\Controllers\MobileApi\WishlistController;
+use App\Http\Controllers\MobileApi\ProductReviewController;
 use App\Http\Middleware\ApiAppToken;
 use App\Http\Middleware\ApiUserAuth;
 use App\Http\Middleware\ApiOptionalUserAuth;
@@ -46,6 +47,7 @@ Route::post('/password/reset', [\App\Http\Controllers\MobileApi\AuthController::
         Route::post('/wishlist', [WishlistController::class, 'wishlist']);
         Route::post('/cart', [CartController::class, 'cart']);
         Route::post('/checkout', [OrderController::class, 'checkout'])->middleware('throttle:10,1');
+        Route::post('/coupons', [CouponController::class, 'index']);
         Route::post('/coupon', [CouponController::class, 'apply'])->middleware('throttle:20,1');
         Route::post('/coupon-delete', [CouponController::class, 'remove']);
         Route::post('/select-address', [AddressController::class, 'select']);
@@ -53,5 +55,6 @@ Route::post('/password/reset', [\App\Http\Controllers\MobileApi\AuthController::
         Route::match(['get', 'post'], '/order-detail', [OrderController::class, 'detail']);
         Route::post('/update-payment', [OrderController::class, 'updatePayment'])->middleware('throttle:20,1');
         Route::match(['get', 'post'], '/order-list', [OrderController::class, 'list']);
+        Route::post('/product-reviews', [ProductReviewController::class, 'store'])->middleware('throttle:10,1');
     });
 });

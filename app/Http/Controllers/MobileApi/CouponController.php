@@ -8,6 +8,73 @@ use Illuminate\Http\Request;
 
 class CouponController extends BaseController
 {
+    /** POST /api/coupons – lists currently valid coupons for the customer. */
+    public function index(Request $request): JsonResponse
+    {
+        $userId = (int) $this->user($request)->id;
+        $subtotal = (float) CartService::lines($userId)->sum('line_total');
+        $now = now();
+
+        $coupons = $this->db()->table('coupons')
+            ->where('is_active', 1)
+            ->where(function ($q) use ($now) {
+                $q->whereNull('starts_at')
+                    ->orWhere('starts_at', '<=', $now);
+            })
+            ->where(function ($q) use ($now) {
+                $q->whereNull('expires_at')
+                    ->orWhere('expires_at', '>=', $now);
+            })
+            ->where(function ($q) {
+                $q->whereNull('usage_limit')
+                    ->orWhereColumn('used_count', '<', 'usage_limit');
+            })
+            ->orderBy('id', 'desc')
+            ->get();
+
+        $appliedCode = CartService::appliedCoupon($userId);
+
+        $items = $coupons->map(function ($coupon) use ($subtotal, $appliedCode) {
+            $isApplicable = false;
+            $message = null;
+            $discount = 0.0;
+
+            if ($subtotal <= 0) {
+                $message = 'Add items to your cart to use this coupon.';
+            } else {
+                try {
+                    $quote = CartService::quoteCoupon($coupon->code, $subtotal);
+                    $isApplicable = true;
+                    $discount = $quote['discount'];
+                } catch (\DomainException $e) {
+                    $message = $e->getMessage();
+                }
+            }
+
+            return [
+                'id' => (int) $coupon->id,
+                'code' => (string) $coupon->code,
+                'type' => (string) $coupon->type,
+                'value' => (float) $coupon->value,
+                'min_order_amount' => (float) $coupon->min_order_amount,
+                'max_discount' => $coupon->max_discount !== null
+                    ? (float) $coupon->max_discount : null,
+                'free_shipping' => (bool) $coupon->free_shipping,
+                'starts_at' => $coupon->starts_at,
+                'expires_at' => $coupon->expires_at,
+                'is_applicable' => $isApplicable,
+                'is_applied' => strtoupper((string) $appliedCode) === strtoupper((string) $coupon->code),
+                'estimated_discount' => $discount,
+                'message' => $message,
+            ];
+        })->values();
+
+        return $this->ok('Coupons fetched successfully.', [
+            'coupons' => $items,
+            'cart_subtotal' => round($subtotal, 2),
+            'applied_coupon' => $appliedCode,
+        ]);
+    }
     /** POST /api/coupon  { code } – validates against the current cart and applies it. */
     public function apply(Request $request): JsonResponse
     {
