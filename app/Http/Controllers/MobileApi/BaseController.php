@@ -48,7 +48,7 @@ abstract class BaseController extends Controller
     }
 
     /** Authenticated user row (set by the api.user middleware). */
-    protected function user(Request $request): object
+    protected function user(Request $request): ?object
     {
         return $request->attributes->get('api_user');
     }

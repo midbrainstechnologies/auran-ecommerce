@@ -13,6 +13,7 @@ use App\Http\Controllers\MobileApi\ProfileController;
 use App\Http\Controllers\MobileApi\WishlistController;
 use App\Http\Middleware\ApiAppToken;
 use App\Http\Middleware\ApiUserAuth;
+use App\Http\Middleware\ApiOptionalUserAuth;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,14 +32,18 @@ Route::post('/firebase-login', [\App\Http\Controllers\MobileApi\AuthController::
 Route::post('/password/forgot', [\App\Http\Controllers\MobileApi\AuthController::class, 'forgotPassword']);
 Route::post('/password/reset', [\App\Http\Controllers\MobileApi\AuthController::class, 'resetPassword']);
 
-    // Authenticated
+    // Public catalogue: app credentials required; customer login is optional.
+    Route::middleware(ApiOptionalUserAuth::class)->group(function () {
+        Route::match(['get', 'post'], '/main', [MainController::class, 'main']);
+        Route::match(['get', 'post'], '/products', [ProductController::class, 'products']);
+        Route::match(['get', 'post'], '/category', [CategoryController::class, 'index']);
+    });
+
+    // Authenticated customer APIs
     Route::middleware(ApiUserAuth::class)->group(function () {
         Route::post('/location', [LocationController::class, 'location']);
         Route::post('/profile', [ProfileController::class, 'profile']);
-        Route::match(['get', 'post'], '/main', [MainController::class, 'main']);
-        Route::match(['get', 'post'], '/products', [ProductController::class, 'products']);
         Route::post('/wishlist', [WishlistController::class, 'wishlist']);
-        Route::match(['get', 'post'], '/category', [CategoryController::class, 'index']);
         Route::post('/cart', [CartController::class, 'cart']);
         Route::post('/checkout', [OrderController::class, 'checkout'])->middleware('throttle:10,1');
         Route::post('/coupon', [CouponController::class, 'apply'])->middleware('throttle:20,1');

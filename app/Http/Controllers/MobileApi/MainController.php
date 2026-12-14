@@ -25,7 +25,8 @@ class MainController extends BaseController
             ->map(fn ($c) => ['id' => (int) $c->id, 'name' => trim((string) $c->name), 'image' => $this->imageUrl($c->photo ?? '')])->values();
 
         $products = fn () => $db->table('product')->select(self::COLUMNS)->where('status', '1');
-        $section = fn ($query, int $limit = 10) => Catalog::cards($query->limit($limit)->get(), (int) $user->id);
+        $userId = $user ? (int) $user->id : null;
+        $section = fn ($query, int $limit = 10) => Catalog::cards($query->limit($limit)->get(), $userId);
 
         return $this->ok('Home data fetched successfully.', [
             'banners' => $banners,
@@ -34,9 +35,9 @@ class MainController extends BaseController
             'bestsellers' => $section($products()->where('is_bestseller', 1)->orderByDesc('id')),
             'new_arrivals' => $section($products()->where('is_new', 1)->orderByDesc('id')),
             'latest_products' => $section($products()->orderByDesc('id'), 12),
-            'cart_count' => (int) $db->table('api_cart_items')->where('user_id', $user->id)->sum('quantity'),
-            'wishlist_count' => (int) $db->table('wishlist')->where('user_id', $user->id)->count(),
-            'user' => ['id' => (int) $user->id, 'name' => (string) $user->name, 'type' => (int) $user->typ],
+            'cart_count' => $userId ? (int) $db->table('api_cart_items')->where('user_id', $userId)->sum('quantity') : 0,
+            'wishlist_count' => $userId ? (int) $db->table('wishlist')->where('user_id', $userId)->count() : 0,
+            'user' => $user ? ['id' => (int) $user->id, 'name' => (string) $user->name, 'type' => (int) $user->typ] : null,
         ]);
     }
 }

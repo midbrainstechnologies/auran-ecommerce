@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Illuminate\Support\Facades\Log;
 
 class ApiAppToken
 {
@@ -30,15 +29,6 @@ class ApiAppToken
 
         $mailMatches = hash_equals($mail, $sentMail);
         $tokenMatches = hash_equals($token, $sentToken);
-
-        \Log::info('API email diagnostic', [
-    'config_email_length' => strlen($mail),
-    'request_email_length' => strlen($sentMail),
-    'config_email_hex' => bin2hex($mail),
-    'request_email_hex' => bin2hex($sentMail),
-    'mail_matches' => hash_equals($mail, $sentMail),
-    'token_matches' => $tokenMatches,
-]);
 
         if (!$mailMatches || !$tokenMatches) {
             return response()->json([

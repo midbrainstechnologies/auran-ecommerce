@@ -18,6 +18,12 @@ product')
             ['key' => '', 'value' => '']
         ];
     }
+
+    $hasConfiguredVariants = $variants->count() > 1 || $variants->contains(function ($variant) {
+        return $variant->color_id !== null || (int) $variant->size_id !== 0;
+    });
+    $inventoryMode = old('inventory_mode', $hasConfiguredVariants ? 'variants' : 'simple');
+    $simpleInventoryRow = $variants->first();
 @endphp
     <style>
         .pf-category-picker {
@@ -230,11 +236,27 @@ product')
         </section>
         <section class="pf-card">
             <div class="pf-card-title">
-                <h2>Variants & inventory</h2><span>04</span>
+                <h2>Inventory</h2><span>04</span>
             </div>
-            <p class="pf-hint">Add one row per size/colour combination. Available stock must not exceed total stock.
-                Existing variant IDs are retained when edited.</p>
-            <div class="pf-variants" id="pfVariants">
+            <div class="pf-inventory-mode">
+                <label><input type="radio" name="inventory_mode" value="simple" @checked($inventoryMode === 'simple')> Simple product (no size/colour options)</label>
+                <label><input type="radio" name="inventory_mode" value="variants" @checked($inventoryMode === 'variants')> Product with variants</label>
+            </div>
+
+            <div id="pfSimpleInventory" class="pf-simple-inventory">
+                <p class="pf-hint">Use this for products that have one price and one shared stock quantity.</p>
+                <div class="pf-simple-grid">
+                    <label>Total stock<input type="number" min="0" name="simple_stock"
+                        value="{{ old('simple_stock', $simpleInventoryRow->stock ?? 0) }}" required></label>
+                    <label>Available stock<input type="number" min="0" name="simple_stock_left"
+                        value="{{ old('simple_stock_left', $simpleInventoryRow->stock_left ?? 0) }}" required></label>
+                </div>
+            </div>
+
+            <div id="pfVariantInventory">
+                <p class="pf-hint">Add one row per size/colour combination. Available stock must not exceed total stock.
+                    Existing variant IDs are retained when edited.</p>
+                <div class="pf-variants" id="pfVariants">
                 @php($rows = old('variants', $variants->count() ? $variants->map(fn($v) => ['id' => $v->id, 'color_id' => $v->color_id, 'size_id' => $v->size_id, 'mrp_price' => $v->mrp_price, 'selling_price' => $v->selling_price, 'stock' => $v->stock, 'stock_left' => $v->stock_left, 'status' => $v->status])->toArray() : [['id' => '', 'color_id' => '', 'size_id' => '', 'mrp_price' => old('mrp', $product->mrp ?? 0), 'selling_price' => old('selling', $product->selling ?? 0), 'stock' => 0, 'stock_left' => 0, 'status' => '1']]))
                 @foreach ($rows as $i => $v)
                     <div class="pf-variant-row"><input type="hidden" name="variants[{{ $i }}][id]"
@@ -264,9 +286,10 @@ product')
                                 <option value="1" @selected($v['status'] === '1')>Active</option>
                                 <option value="0" @selected($v['status'] === '0')>Inactive</option>
                             </select></label><button type="button" class="pf-remove"
-                            onclick="this.closest('.pf-variant-row').remove();reindexVariants()">Remove</button></div>
+                            onclick="if(variantContainer.querySelectorAll('.pf-variant-row').length > 1){this.closest('.pf-variant-row').remove();reindexVariants()}else{alert('Keep at least one variant row, or switch to Simple product.')}">Remove</button></div>
                 @endforeach
-            </div><button type="button" class="pf-add" id="pfAddVariant">＋ Add variant</button>
+                </div><button type="button" class="pf-add" id="pfAddVariant">＋ Add variant</button>
+            </div>
         </section>
         <section class="pf-card">
             <div class="pf-card-title">
@@ -461,6 +484,55 @@ product')
             display: grid;
             gap: 10px
         }
+        .pf-inventory-mode {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            padding: 16px 20px 4px;
+            font-size: 12px;
+            color: #65565c
+        }
+
+        .pf-inventory-mode label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer
+        }
+
+        .pf-inventory-mode input {
+            accent-color: #82445c
+        }
+
+        .pf-simple-inventory {
+            padding-bottom: 16px
+        }
+
+        .pf-simple-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            padding: 16px 20px 0
+        }
+
+        .pf-simple-grid label {
+            display: grid;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #806e75
+        }
+
+        .pf-simple-grid input {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid #e7dfe2;
+            border-radius: 7px;
+            padding: 10px 11px;
+            font: 12px 'DM Sans', sans-serif;
+            color: #30282c;
+            background: #fff
+        }
 
         .pf-specifications {
             display: grid;
@@ -594,7 +666,8 @@ product')
                 grid-template-columns: 1fr 1fr auto
             }
 
-            .pf-grid {
+            .pf-grid,
+            .pf-simple-grid {
                 grid-template-columns: 1fr
             }
 
@@ -622,7 +695,28 @@ product')
 @push('scripts')
     <script>
         const variantContainer = document.getElementById('pfVariants');
+        const variantInventory = document.getElementById('pfVariantInventory');
+        const simpleInventory = document.getElementById('pfSimpleInventory');
+        const simpleInventoryInputs = simpleInventory.querySelectorAll('input');
         let variantIndex = variantContainer.querySelectorAll('.pf-variant-row').length;
+
+        function setInventoryMode(mode) {
+            const simple = mode === 'simple';
+            simpleInventory.hidden = !simple;
+            variantInventory.hidden = simple;
+            simpleInventoryInputs.forEach(input => {
+                input.disabled = !simple;
+            });
+            variantContainer.querySelectorAll('input, select').forEach(input => {
+                input.disabled = simple;
+            });
+            document.getElementById('pfAddVariant').disabled = simple;
+        }
+
+        document.querySelectorAll('input[name="inventory_mode"]').forEach(input => {
+            input.addEventListener('change', () => setInventoryMode(input.value));
+        });
+        setInventoryMode(document.querySelector('input[name="inventory_mode"]:checked')?.value || 'simple');
 
         function reindexVariants() {
             variantContainer.querySelectorAll('.pf-variant-row').forEach((row, i) => row.querySelectorAll('[name]').forEach(

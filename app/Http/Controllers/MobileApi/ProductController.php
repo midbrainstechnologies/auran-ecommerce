@@ -45,7 +45,8 @@ class ProductController extends BaseController
     private function listing(Request $request, array $f): JsonResponse
     {
         $db = $this->db();
-        $userId = (int) $this->user($request)->id;
+        $user = $this->user($request);
+        $userId = $user ? (int) $user->id : null;
 
         $variantPrices = $db->table('stock_table')
             ->selectRaw('product_id, MIN(selling_price) as min_price, MIN(mrp_price) as min_mrp')
@@ -128,7 +129,8 @@ class ProductController extends BaseController
     private function detail(Request $request, int $id): JsonResponse
     {
         $db = $this->db();
-        $userId = (int) $this->user($request)->id;
+        $user = $this->user($request);
+        $userId = $user ? (int) $user->id : null;
 
         $p = $db->table('product')->where('id', $id)->where('status', '1')->first();
         if (!$p) {

@@ -164,7 +164,7 @@ class ProductController extends Controller
             ]);
             $this->syncCategories($productId, $data['category_ids']);
             $this->syncSubcategories($productId, $data['sub_catagory_ids']);
-            $this->syncVariants($productId, $request);
+            $this->syncVariants($productId, $request, $data);
             $this->saveGallery($productId, $request);
             return $productId;
         });
@@ -205,7 +205,7 @@ class ProductController extends Controller
             ]);
             $this->syncCategories($id, $data['category_ids']);
             $this->syncSubcategories($id, $data['sub_catagory_ids']);
-            $this->syncVariants($id, $request);
+            $this->syncVariants($id, $request, $data);
             $this->saveGallery($id, $request);
         });
         return redirect()->route('admin.products.index')->with('success', 'Product updated successfully.');
@@ -309,10 +309,17 @@ class ProductController extends Controller
             'product_specifications.*.value' => ['nullable','string','max:1000'],
             'mrp' => ['required','integer','min:0'], 'selling' => ['required','integer','min:0'],
             'shopkeeper_mrp' => ['nullable','integer','min:0'], 'shopkeeper_selling' => ['nullable','integer','min:0'],
-            'variants' => ['required','array','min:1'], 'variants.*.id' => ['nullable','integer'],
-            'variants.*.color_id' => ['nullable','integer','exists:color,id'], 'variants.*.size_id' => ['nullable','integer','exists:size,id'],
-            'variants.*.mrp_price' => ['required','integer','min:0'], 'variants.*.selling_price' => ['required','integer','min:0'],
-            'variants.*.stock' => ['required','integer','min:0'], 'variants.*.stock_left' => ['required','integer','min:0'],
+            'inventory_mode' => ['required','in:simple,variants'],
+            'simple_stock' => ['required_if:inventory_mode,simple','nullable','integer','min:0'],
+            'simple_stock_left' => ['required_if:inventory_mode,simple','nullable','integer','min:0'],
+            'variants' => ['required_if:inventory_mode,variants','array','min:1'],
+            'variants.*.id' => ['nullable','integer'],
+            'variants.*.color_id' => ['nullable','integer','exists:color,id'],
+            'variants.*.size_id' => ['nullable','integer','min:0'],
+            'variants.*.mrp_price' => ['required','integer','min:0'],
+            'variants.*.selling_price' => ['required','integer','min:0'],
+            'variants.*.stock' => ['required','integer','min:0'],
+            'variants.*.stock_left' => ['required','integer','min:0'],
             'variants.*.status' => ['required','in:1,0'],
         ]);
         // Unticked checkboxes are not submitted, so these keys may be missing from $data.
@@ -328,9 +335,28 @@ class ProductController extends Controller
             ->filter(fn ($row) => $row['key'] !== '' && $row['value'] !== '')
             ->values()->all();
 
-        foreach (($data['variants'] ?? []) as $i => $variant) {
-            if ((int)$variant['stock_left'] > (int)$variant['stock']) {
-                throw ValidationException::withMessages(["variants.$i.stock_left" => 'Available stock cannot exceed total stock.']);
+        if (($data['inventory_mode'] ?? 'variants') === 'simple') {
+            if ((int) $data['simple_stock_left'] > (int) $data['simple_stock']) {
+                throw ValidationException::withMessages([
+                    'simple_stock_left' => 'Available stock cannot exceed total stock.',
+                ]);
+            }
+            $data['variants'] = [];
+        } else {
+            foreach (($data['variants'] ?? []) as $i => $variant) {
+                if ((int) $variant['stock_left'] > (int) $variant['stock']) {
+                    throw ValidationException::withMessages([
+                        "variants.$i.stock_left" => 'Available stock cannot exceed total stock.',
+                    ]);
+                }
+            }
+            $sizeIds = collect($data['variants'] ?? [])
+                ->pluck('size_id')
+                ->filter(fn ($sizeId) => (int) $sizeId > 0)
+                ->unique()
+                ->values();
+            if ($sizeIds->isNotEmpty() && $this->db()->table('size')->whereIn('id', $sizeIds)->count() !== $sizeIds->count()) {
+                throw ValidationException::withMessages(['variants' => 'One or more selected sizes are invalid.']);
             }
         }
         $validCategories = $this->db()->table('category')->whereIn('id', $data['category_ids'])->count();
@@ -373,34 +399,83 @@ class ProductController extends Controller
         if ($rows) $db->table('product_sub_categories')->insert($rows);
     }
 
-    private function syncVariants(int $productId, Request $request): void
+    private function syncVariants(int $productId, Request $request, array $data): void
     {
         $db = $this->db();
+        $existingRows = $db->table('stock_table')->where('product_id', $productId)->orderBy('id')->get();
+
+        // A simple product still needs one stock_table row because cart.product_id
+        // stores the stock_table.id rather than the product.id.
+        if (($data['inventory_mode'] ?? 'variants') === 'simple') {
+            $keepId = $existingRows->first()->id ?? null;
+            $removeIds = $existingRows->skip(1)->pluck('id')->all();
+
+            if ($removeIds && $db->table('cart')->whereIn('product_id', $removeIds)->exists()) {
+                throw ValidationException::withMessages([
+                    'inventory_mode' => 'A variant in the cart cannot be removed. Remove it from the cart or deactivate it instead.',
+                ]);
+            }
+
+            $payload = [
+                'status' => '1',
+                'product_id' => $productId,
+                'color_id' => null,
+                'size_id' => 0,
+                'mrp_price' => (int) $data['mrp'],
+                'selling_price' => (int) $data['selling'],
+                'stock' => (int) $data['simple_stock'],
+                'stock_left' => (int) $data['simple_stock_left'],
+                'shopkeeper_mrp_price' => (int) ($data['shopkeeper_mrp'] ?? 0),
+                'shopkeeper_selling_price' => (int) ($data['shopkeeper_selling'] ?? 0),
+            ];
+
+            if ($keepId) {
+                $db->table('stock_table')->where('id', $keepId)->update($payload);
+            } else {
+                $payload['date'] = now();
+                $keepId = $db->table('stock_table')->insertGetId($payload);
+            }
+
+            if ($removeIds) {
+                $db->table('stock_table')->whereIn('id', $removeIds)->update(['status' => '0']);
+            }
+
+            return;
+        }
+
         $keep = [];
         foreach ($request->input('variants', []) as $variant) {
             $payload = [
                 'status' => $variant['status'], 'product_id' => $productId,
-                'color_id' => $variant['color_id'] ?: null, 'size_id' => (int)($variant['size_id'] ?? 0),
-                'mrp_price' => (int)$variant['mrp_price'], 'selling_price' => (int)$variant['selling_price'],
-                'stock' => (int)$variant['stock'], 'stock_left' => (int)$variant['stock_left'],
+                'color_id' => $variant['color_id'] ?: null, 'size_id' => (int) ($variant['size_id'] ?? 0),
+                'mrp_price' => (int) $variant['mrp_price'], 'selling_price' => (int) $variant['selling_price'],
+                'stock' => (int) $variant['stock'], 'stock_left' => (int) $variant['stock_left'],
                 'shopkeeper_mrp_price' => 0, 'shopkeeper_selling_price' => 0,
             ];
             if (!empty($variant['id'])) {
-                $exists = $db->table('stock_table')->where('id',$variant['id'])->where('product_id',$productId)->exists();
-                if (!$exists) throw ValidationException::withMessages(['variants' => 'Invalid variant row submitted.']);
-                $db->table('stock_table')->where('id',$variant['id'])->update($payload);
-                $keep[] = (int)$variant['id'];
+                $exists = $db->table('stock_table')->where('id', $variant['id'])->where('product_id', $productId)->exists();
+                if (!$exists) {
+                    throw ValidationException::withMessages(['variants' => 'Invalid variant row submitted.']);
+                }
+                $db->table('stock_table')->where('id', $variant['id'])->update($payload);
+                $keep[] = (int) $variant['id'];
             } else {
                 $payload['date'] = now();
                 $keep[] = $db->table('stock_table')->insertGetId($payload);
             }
         }
-        $remove = $db->table('stock_table')->where('product_id',$productId)->when($keep,fn($q)=>$q->whereNotIn('id',$keep))->pluck('id')->all();
+
+        $remove = $db->table('stock_table')->where('product_id', $productId)
+            ->when($keep, fn ($q) => $q->whereNotIn('id', $keep))
+            ->pluck('id')->all();
+
         if ($remove) {
-            if ($db->table('cart')->whereIn('product_id',$remove)->exists()) {
-                throw ValidationException::withMessages(['variants' => 'A variant in the cart cannot be removed. Deactivate it instead.']);
+            if ($db->table('cart')->whereIn('product_id', $remove)->exists()) {
+                throw ValidationException::withMessages([
+                    'variants' => 'A variant in the cart cannot be removed. Deactivate it instead.',
+                ]);
             }
-            $db->table('stock_table')->whereIn('id',$remove)->update(['status' => '0']);
+            $db->table('stock_table')->whereIn('id', $remove)->update(['status' => '0']);
         }
     }
 
