@@ -28,7 +28,7 @@ class ProductController extends BaseController
             'min_price' => ['nullable', 'numeric', 'min:0'],
             'max_price' => ['nullable', 'numeric', 'min:0'],
             'in_stock' => ['nullable', 'boolean'],
-            'sort' => ['nullable', 'in:featured,bestseller,latest,name,price_low,price_high,discount'],
+            'sort' => ['nullable', 'in:featured,bestseller,latest,newest,popular,name,price_low,price_high,price_asc,price_desc,discount'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
@@ -187,13 +187,14 @@ class ProductController extends BaseController
         }
 
         match ($f['sort'] ?? 'featured') {
-            'price_low' => $query->orderByRaw("{$price} ASC"),
-            'price_high' => $query->orderByRaw("{$price} DESC"),
+            'price_low', 'price_asc' => $query->orderByRaw("{$price} ASC"),
+            'price_high', 'price_desc' => $query->orderByRaw("{$price} DESC"),
             'name' => $query->orderByRaw('LOWER(TRIM(product.product_name)) ASC')
                 ->orderBy('product.id'),
             'discount' => $query->orderByRaw('COALESCE(vp.max_discount, 0) DESC'),
-            'bestseller' => $query->orderByDesc('product.is_bestseller')->orderByDesc('product.is_featured')->orderByDesc('product.id'),
-            'latest' => $query->orderByDesc('product.id'),
+            'bestseller', 'popular' => $query->orderByDesc('product.is_bestseller')
+                ->orderByDesc('product.is_featured')->orderByDesc('product.id'),
+            'latest', 'newest' => $query->orderByDesc('product.id'),
             default => $query->orderByDesc('product.is_featured')->orderByDesc('product.is_bestseller')
                 ->orderBy('product.featured_order')->orderByDesc('product.id'),
         };
