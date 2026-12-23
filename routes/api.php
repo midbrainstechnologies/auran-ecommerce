@@ -33,6 +33,7 @@ Route::middleware(ApiAppToken::class)->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
     Route::post('/resend-otp', [AuthController::class, 'resendOtp'])->middleware('throttle:10,1');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:20,1');
+    Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/password-login', [\App\Http\Controllers\MobileApi\AuthController::class, 'passwordLogin']);
     Route::post('/firebase-login', [\App\Http\Controllers\MobileApi\AuthController::class, 'firebaseLogin']);
     Route::post('/password/forgot', [\App\Http\Controllers\MobileApi\AuthController::class, 'forgotPassword']);
