@@ -28,7 +28,9 @@ class CartController extends BaseController
             'quantity' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $action = $data['action'] ?? 'add';
+        $action = $request->isMethod('GET')
+    ? 'view'
+    : ($data['action'] ?? 'add');
         $userId = (int) $this->user($request)->id;
         $db = $this->db();
         $max = (int) config('mobile_api.max_line_quantity');

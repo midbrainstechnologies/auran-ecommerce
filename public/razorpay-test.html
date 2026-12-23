@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Razorpay Test Checkout</title>
+</head>
+<body>
+    <h2>Razorpay Test Payment</h2>
+    <p>Order ID: 41</p>
+    <p>Amount: ₹2,948.82</p>
+
+    <button id="payButton">Pay with Razorpay</button>
+
+    <h3>Payment Response</h3>
+    <pre id="result">Waiting for payment...</pre>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+    <script>
+        const options = {
+            key: "rzp_test_T0FvOofeBBnlY8",
+            amount: 294882,
+            currency: "INR",
+            name: "Auran Nutrition",
+            description: "Test Order #RWS23041",
+            order_id: "order_UD7h3i3vdkICPh",
+
+            prefill: {
+                name: "API Test Customer",
+                email: "test@example.com",
+                contact: "9876543212"
+            },
+
+            handler: function (response) {
+                document.getElementById("result").textContent =
+                    JSON.stringify(response, null, 4);
+            },
+
+            modal: {
+                ondismiss: function () {
+                    document.getElementById("result").textContent =
+                        "Payment window closed.";
+                }
+            }
+        };
+
+        document.getElementById("payButton").onclick = function () {
+            const checkout = new Razorpay(options);
+
+            checkout.on("payment.failed", function (response) {
+                document.getElementById("result").textContent =
+                    JSON.stringify(response.error, null, 4);
+            });
+
+            checkout.open();
+        };
+    </script>
+</body>
+</html>

@@ -42,6 +42,66 @@ class ProductController extends BaseController
             : $this->listing($request, $data);
     }
 
+
+    /**
+     * GET /api/search-suggest?q=
+     * Returns matching products and categories after 2 characters.
+     */
+    public function searchSuggest(Request $request): JsonResponse
+    {
+        $data = $this->input($request, [
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $term = trim((string) ($data['q'] ?? ''));
+
+        if (mb_strlen($term) < 2) {
+            return $this->ok('Enter at least 2 characters.', [
+                'products' => [],
+                'categories' => [],
+            ]);
+        }
+
+        $like = '%' . $term . '%';
+        $db = $this->db();
+
+        $products = $db->table('product')
+            ->where('status', '1')
+            ->where(function ($q) use ($like) {
+                $q->where('product_name', 'like', $like)
+                    ->orWhere('search_keyword', 'like', $like)
+                    ->orWhere('temp_id', 'like', $like);
+            })
+            ->orderBy('product_name')
+            ->limit(5)
+            ->get(['id', 'product_name', 'product_photo'])
+            ->map(fn($p) => [
+                'id' => (int) $p->id,
+                'name' => trim((string) $p->product_name),
+                'image' => $this->imageUrl($p->product_photo),
+            ])
+            ->values();
+
+        $categories = $db->table('category')
+            ->where('status', '1')
+            ->where('name', 'like', $like)
+            ->orderBy('name')
+            ->limit(5)
+            ->get(['id', 'name', 'photo'])
+            ->map(fn($c) => [
+                'id' => (int) $c->id,
+                'name' => trim((string) $c->name),
+                'image' => $this->imageUrl($c->photo ?? ''),
+            ])
+            ->values();
+
+        return $this->ok('Search suggestions fetched successfully.', [
+            'products' => $products,
+            'categories' => $categories,
+        ]);
+    }
+
+
     private function listing(Request $request, array $f): JsonResponse
     {
         $db = $this->db();

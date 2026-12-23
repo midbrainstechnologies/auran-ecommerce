@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
 
 class OrderController extends BaseController
 {
@@ -88,7 +89,8 @@ class OrderController extends BaseController
 
         try {
             $response = Http::withBasicAuth($key, $secret)->acceptJson()->post('https://api.razorpay.com/v1/orders', [
-                'amount' => (int) round($order['total'] * 100), 'currency' => 'INR',
+                'amount' => (int) round($order['total'] * 100),
+                'currency' => 'INR',
                 'receipt' => 'app_' . $order['id'],
                 'notes' => ['legacy_order_id' => (string) $order['id'], 'order_code' => $order['order_code']],
             ]);
@@ -105,11 +107,16 @@ class OrderController extends BaseController
         $db->table('order_table')->where('id', $order['id'])->update(['razorpay_order_id' => $response->json('id')]);
 
         return $this->ok('Order created. Complete the payment to confirm it.', [
-            'order' => $order,
-            'razorpay' => [
-                'key' => $key, 'razorpay_order_id' => $response->json('id'),
-                'amount' => (int) round($order['total'] * 100), 'currency' => 'INR',
-                'name' => (string) $address->name, 'email' => (string) ($address->email ?: $user->email), 'contact' => (string) $address->mobile,
+            'order_id' => (int) $order['id'],
+            'order_code' => $order['order_code'],
+            'gateway_order_id' => $response->json('id'),
+            'amount' => (int) round($order['total'] * 100),
+            'currency' => 'INR',
+            'key_id' => $key,
+            'prefill' => [
+                'name' => (string) $address->name,
+                'email' => (string) ($address->email ?: $user->email),
+                'contact' => (string) $address->mobile,
             ],
         ], 201);
     }
@@ -124,10 +131,9 @@ class OrderController extends BaseController
     {
         $data = $this->input($request, [
             'order_id' => ['required', 'integer', 'min:1'],
-            'payment_status' => ['nullable', 'in:success,failed'],
-            'razorpay_order_id' => ['required_unless:payment_status,failed', 'nullable', 'string', 'max:100'],
-            'razorpay_payment_id' => ['required_unless:payment_status,failed', 'nullable', 'string', 'max:100'],
-            'razorpay_signature' => ['required_unless:payment_status,failed', 'nullable', 'string', 'max:255'],
+            'razorpay_order_id' => ['required', 'string', 'max:100'],
+            'razorpay_payment_id' => ['required', 'string', 'max:100'],
+            'razorpay_signature' => ['required', 'string', 'max:255'],
         ]);
         $userId = (int) $this->user($request)->id;
         $db = $this->db();
@@ -138,15 +144,6 @@ class OrderController extends BaseController
         }
         if ($order->paymode !== 'Online') {
             return $this->fail('This is not an online payment order.', 422);
-        }
-
-        if (($data['payment_status'] ?? 'success') === 'failed') {
-            if ($order->status2 === 'Success') {
-                return $this->fail('This order has already been paid.', 422);
-            }
-            $db->table('order_table')->where('id', $order->id)->update(['status2' => 'Payment Failed']);
-
-            return $this->ok('Payment marked as failed. You can retry from checkout.', ['order_id' => (int) $order->id, 'status' => 'Payment Failed']);
         }
 
         $key = config('services.razorpay.key');
@@ -174,43 +171,11 @@ class OrderController extends BaseController
                 return $this->fail('Razorpay has not confirmed a captured payment yet.', 422);
             }
 
-            $result = $db->transaction(function () use ($db, $order, $data, $payment, $userId) {
-                $row = $db->table('order_table')->where('id', $order->id)->lockForUpdate()->first();
-                $total = round((float) $row->amt - (float) $row->discount + (float) $row->shipping + (float) $row->gst, 2);
-
-                if ($row->status2 === 'Success') {
-                    if ($row->pay_id === $data['razorpay_payment_id']) {
-                        return ['total' => $total, 'notify' => false]; // idempotent retry
-                    }
-                    throw ValidationException::withMessages(['payment' => 'This order has already been paid.']);
-                }
-                if ((int) ($payment['amount'] ?? 0) !== (int) round($total * 100)) {
-                    throw ValidationException::withMessages(['payment' => 'The paid amount does not match this order.']);
-                }
-
-                $lines = $db->table('cart')->where('order_id', (string) $row->id)->where('is_cancelled', '0')->get();
-                if ($lines->isEmpty()) {
-                    throw ValidationException::withMessages(['cart' => 'Order items were not found.']);
-                }
-                foreach ($lines as $line) {
-                    $stock = $db->table('stock_table')->where('id', $line->product_id)->lockForUpdate()->first();
-                    if (!$stock || (string) $stock->status !== '1' || (int) $stock->stock_left < (int) $line->quantity) {
-                        throw ValidationException::withMessages(['stock' => 'An item is no longer available in the required quantity. Please contact support with your payment ID.']);
-                    }
-                }
-                foreach ($lines as $line) {
-                    $db->table('stock_table')->where('id', $line->product_id)->decrement('stock_left', (int) $line->quantity);
-                }
-                $db->table('order_table')->where('id', $row->id)->update([
-                    'paymode' => 'Online', 'pay_id' => $data['razorpay_payment_id'], 'status2' => 'Success', 'status' => '1',
-                ]);
-                if (!empty($row->coopan_id)) {
-                    $db->table('coupons')->where('id', (int) $row->coopan_id)->increment('used_count');
-                }
-                OrderService::clearCart($userId);
-
-                return ['total' => $total, 'notify' => true];
-            });
+            $result = OrderService::confirmOnlinePayment(
+                (int) $order->id,
+                (string) $data['razorpay_payment_id'],
+                (int) ($payment['amount'] ?? 0)
+            );
         } catch (ValidationException $e) {
             return $this->fail(collect($e->errors())->flatten()->first(), 422);
         } catch (\Throwable $e) {
@@ -222,9 +187,95 @@ class OrderController extends BaseController
             OrderMailer::send((int) $order->id, 'placed');
         }
 
-        return $this->ok('Payment verified and order placed successfully.', [
-            'order' => ['id' => (int) $order->id, 'order_code' => $order->order_id, 'total' => $result['total'], 'status' => 'Placed'],
-        ]);
+        return $this->detail($request);
+    }
+
+    /**
+     * POST /api/razorpay/webhook
+     * Server-to-server Razorpay payment notification.
+     */
+    public function webhook(Request $request): JsonResponse
+    {
+        $webhookSecret = config('services.razorpay.webhook_secret');
+
+        if (!$webhookSecret) {
+            Log::error('Razorpay webhook secret is not configured.');
+            return response()->json(['status' => false, 'message' => 'Webhook not configured.'], 503);
+        }
+
+        // Verify signature against the exact raw request body.
+        $signature = (string) $request->header('X-Razorpay-Signature', '');
+        $payload = $request->getContent();
+
+        $expectedSignature = hash_hmac('sha256', $payload, $webhookSecret);
+
+        if (!$signature || !hash_equals($expectedSignature, $signature)) {
+            Log::warning('Razorpay webhook signature verification failed.');
+            return response()->json(['status' => false, 'message' => 'Invalid webhook signature.'], 400);
+        }
+
+        $event = $request->input('event');
+
+        // We process only captured payments.
+        if ($event !== 'payment.captured') {
+            return response()->json(['status' => true, 'message' => 'Event ignored.']);
+        }
+
+        $payment = $request->input('payload.payment.entity');
+
+        if (
+            !is_array($payment) ||
+            empty($payment['id']) ||
+            empty($payment['order_id']) ||
+            ($payment['status'] ?? '') !== 'captured'
+        ) {
+            Log::warning('Razorpay webhook received an invalid payment payload.');
+            return response()->json(['status' => false, 'message' => 'Invalid payment payload.'], 400);
+        }
+
+        try {
+            $db = $this->db();
+
+            $order = $db->table('order_table')
+                ->where('razorpay_order_id', $payment['order_id'])
+                ->where('paymode', 'Online')
+                ->first();
+
+            if (!$order) {
+                Log::warning('Razorpay webhook order not found.', [
+                    'gateway_order_id' => $payment['order_id'],
+                    'payment_id' => $payment['id'],
+                ]);
+
+                // A valid event for an unknown order should not be retried endlessly.
+                return response()->json(['status' => true, 'message' => 'Order not found; event ignored.']);
+            }
+
+            $result = OrderService::confirmOnlinePayment(
+                (int) $order->id,
+                (string) $payment['id'],
+                (int) ($payment['amount'] ?? 0)
+            );
+
+            if ($result['notify']) {
+                OrderMailer::send((int) $order->id, 'placed');
+                CartRecovery::markRecovered((int) $order->user_id);
+            }
+
+            return response()->json(['status' => true, 'message' => 'Webhook processed successfully.']);
+        } catch (ValidationException $e) {
+            Log::warning('Razorpay webhook payment validation failed.', [
+                'payment_id' => $payment['id'],
+                'errors' => $e->errors(),
+            ]);
+
+            return response()->json(['status' => false, 'message' => 'Payment validation failed.'], 400);
+        } catch (\Throwable $e) {
+            report($e);
+
+            // Non-2xx response allows Razorpay to retry transient failures.
+            return response()->json(['status' => false, 'message' => 'Webhook processing failed.'], 500);
+        }
     }
 
     /**
@@ -236,7 +287,7 @@ class OrderController extends BaseController
     public function list(Request $request): JsonResponse
     {
         $data = $this->input($request, [
-            'status' => ['nullable', 'in:all,pending,processing,delivered,cancelled'],
+            'status' => ['nullable', 'in:all,active,pending,processing,delivered,cancelled'],
             'q' => ['nullable', 'string', 'max:60'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
@@ -244,7 +295,7 @@ class OrderController extends BaseController
         $userId = (int) $this->user($request)->id;
         $db = $this->db();
 
-        $notCancelled = fn ($q) => $q->where(fn ($w) => $w->whereNull('o.is_cancelled')->orWhere('o.is_cancelled', '!=', '1'));
+        $notCancelled = fn($q) => $q->where(fn($w) => $w->whereNull('o.is_cancelled')->orWhere('o.is_cancelled', '!=', '1'));
         $query = $db->table('order_table as o')->where('o.user_id', (string) $userId);
 
         if (!empty($data['q'])) {
@@ -252,17 +303,37 @@ class OrderController extends BaseController
         }
         match ($data['status'] ?? 'all') {
             'cancelled' => $query->where('o.is_cancelled', '1'),
-            'pending' => $notCancelled($query)->whereIn('o.status', ['0', '1']),
-            'processing' => $notCancelled($query)->whereIn('o.status', ['2', '3']),
-            'delivered' => $notCancelled($query)->where('o.status', '4'),
+
+            'delivered' => $notCancelled($query)
+                ->where('o.status', '4'),
+
+            'active' => $notCancelled($query)
+                ->whereIn('o.status', ['0', '1', '2', '3']),
+
+            'pending' => $notCancelled($query)
+                ->whereIn('o.status', ['0', '1']),
+
+            'processing' => $notCancelled($query)
+                ->whereIn('o.status', ['2', '3']),
+
             default => null,
         };
 
         $paginator = $query->orderByDesc('o.id')->paginate((int) ($data['per_page'] ?? 10), [
-            'o.id', 'o.order_id', 'o.amt', 'o.discount', 'o.shipping', 'o.gst', 'o.date', 'o.status', 'o.status2', 'o.paymode', 'o.is_cancelled',
+            'o.id',
+            'o.order_id',
+            'o.amt',
+            'o.discount',
+            'o.shipping',
+            'o.gst',
+            'o.date',
+            'o.status',
+            'o.status2',
+            'o.paymode',
+            'o.is_cancelled',
         ]);
 
-        $ids = collect($paginator->items())->pluck('id')->map(fn ($i) => (string) $i)->all();
+        $ids = collect($paginator->items())->pluck('id')->map(fn($i) => (string) $i)->all();
         $lines = $ids ? $db->table('cart as c')
             ->leftJoin('stock_table as st', 'st.id', '=', 'c.product_id')
             ->leftJoin('product as p', 'p.id', '=', 'st.product_id')
@@ -288,8 +359,10 @@ class OrderController extends BaseController
         return $this->ok($orders->isEmpty() ? 'No orders found.' : 'Orders fetched successfully.', [
             'orders' => $orders->all(),
             'pagination' => [
-                'current_page' => $paginator->currentPage(), 'last_page' => $paginator->lastPage(),
-                'per_page' => $paginator->perPage(), 'total' => $paginator->total(),
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
             ],
         ]);
     }
@@ -303,8 +376,17 @@ class OrderController extends BaseController
 
         $o = $db->table('order_table as o')->leftJoin('address as a', 'a.id', '=', 'o.address_id')
             ->where('o.id', $data['order_id'])->where('o.user_id', (string) $userId)
-            ->first(['o.*', 'a.name as r_name', 'a.mobile as r_mobile', 'a.email as r_email', 'a.add1 as r_add1', 'a.add2 as r_add2',
-                'a.city as r_city', 'a.state_id as r_state', 'a.zip as r_zip']);
+            ->first([
+                'o.*',
+                'a.name as r_name',
+                'a.mobile as r_mobile',
+                'a.email as r_email',
+                'a.add1 as r_add1',
+                'a.add2 as r_add2',
+                'a.city as r_city',
+                'a.state_id as r_state',
+                'a.zip as r_zip'
+            ]);
         if (!$o) {
             return $this->fail('Order not found.', 404);
         }
@@ -316,8 +398,17 @@ class OrderController extends BaseController
             ->leftJoin('color as cl', 'cl.id', '=', 'st.color_id')
             ->where('c.order_id', (string) $o->id)->where('c.is_cancelled', '0')
             ->orderBy('c.id')
-            ->get(['c.id', 'c.quantity', 'c.amt', 'p.id as product_id', 'st.id as stock_id', 'p.product_name', 'p.product_photo',
-                'sz.size as size_label', 'cl.name as color_label'])
+            ->get([
+                'c.id',
+                'c.quantity',
+                'c.amt',
+                'p.id as product_id',
+                'st.id as stock_id',
+                'p.product_name',
+                'p.product_photo',
+                'sz.size as size_label',
+                'cl.name as color_label'
+            ])
             ->map(function ($i) {
                 $qty = (int) $i->quantity;
                 $price = (float) $i->amt;
@@ -327,8 +418,10 @@ class OrderController extends BaseController
                     'stock_id' => $i->stock_id ? (int) $i->stock_id : null,
                     'name' => (string) $i->product_name,
                     'image' => $this->imageUrl($i->product_photo),
-                    'variant_label' => collect([$i->size_label, $i->color_label])->filter(fn ($v) => filled($v))->implode(' · '),
-                    'quantity' => $qty, 'unit_price' => $price, 'line_total' => round($price * $qty, 2),
+                    'variant_label' => collect([$i->size_label, $i->color_label])->filter(fn($v) => filled($v))->implode(' · '),
+                    'quantity' => $qty,
+                    'unit_price' => $price,
+                    'line_total' => round($price * $qty, 2),
                 ];
             })->values();
 
@@ -351,7 +444,8 @@ class OrderController extends BaseController
             'is_cancelled' => $cancelled,
             'timeline' => $timeline,
             'tracking' => [
-                'courier' => $o->tracking_courier ?? null, 'number' => $o->tracking_number ?? null,
+                'courier' => $o->tracking_courier ?? null,
+                'number' => $o->tracking_number ?? null,
                 'url' => in_array(strtolower((string) parse_url((string) ($o->tracking_url ?? ''), PHP_URL_SCHEME)), ['http', 'https'], true) ? $o->tracking_url : null,
             ],
             'payment_method' => $o->paymode ?: 'Not specified',
@@ -364,10 +458,17 @@ class OrderController extends BaseController
             'gst' => (float) $o->gst,
             'total' => round((float) $o->amt - (float) $o->discount + (float) $o->shipping + (float) $o->gst, 2),
             'address' => [
-                'name' => $o->r_name, 'mobile' => $o->r_mobile, 'email' => $o->r_email, 'address1' => $o->r_add1,
-                'address2' => $o->r_add2, 'city' => $o->r_city, 'state' => $o->r_state, 'pincode' => $o->r_zip,
+                'name' => $o->r_name,
+                'mobile' => $o->r_mobile,
+                'email' => $o->r_email,
+                'address1' => $o->r_add1,
+                'address2' => $o->r_add2,
+                'city' => $o->r_city,
+                'state' => $o->r_state,
+                'pincode' => $o->r_zip,
             ],
             'items' => $items->all(),
         ]]);
     }
 }
+

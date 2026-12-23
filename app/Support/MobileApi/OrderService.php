@@ -58,24 +58,49 @@ class OrderService
             $coupon = $totals['coupon'];
 
             $orderId = $db->table('order_table')->insertGetId([
-                'order_id' => 'PENDING', 'user_id' => (string) $userId, 'amt' => (string) $totals['subtotal'],
-                'shipping_type' => '', 'shipping' => (string) $totals['shipping'],
-                'gst' => (string) $totals['gst'], 'gst_info' => $totals['gst'] > 0 ? 'gst' : '', 'gst2' => '0', 'gst2_info' => '',
-                'coopan_code' => $coupon->code ?? '', 'discount' => (string) $totals['discount'], 'coopan_id' => (string) ($coupon->id ?? ''),
-                'status' => $online ? '0' : '1', 'is_cancelled' => '0', 'status2' => $online ? 'Pending' : 'Success',
-                'paymode' => $online ? 'Online' : 'COD', 'pay_id' => '',
-                'address_id' => (string) $addressId, 'pay_release' => '', 'released_date' => '',
-                'cashback' => '', 'pin_id' => '', 'delivery_date' => '', 'delivery_time' => '',
-                'delivered_on' => '', 'vendor_id' => '', 'is_egg' => '', 'eg_price' => '', 'c_with' => '',
+                'order_id' => 'PENDING',
+                'user_id' => (string) $userId,
+                'amt' => (string) $totals['subtotal'],
+                'shipping_type' => '',
+                'shipping' => (string) $totals['shipping'],
+                'gst' => (string) $totals['gst'],
+                'gst_info' => $totals['gst'] > 0 ? 'gst' : '',
+                'gst2' => '0',
+                'gst2_info' => '',
+                'coopan_code' => $coupon->code ?? '',
+                'discount' => (string) $totals['discount'],
+                'coopan_id' => (string) ($coupon->id ?? ''),
+                'status' => $online ? '0' : '1',
+                'is_cancelled' => '0',
+                'status2' => $online ? 'Pending' : 'Success',
+                'paymode' => $online ? 'Online' : 'COD',
+                'pay_id' => '',
+                'address_id' => (string) $addressId,
+                'pay_release' => '',
+                'released_date' => '',
+                'cashback' => '',
+                'pin_id' => '',
+                'delivery_date' => '',
+                'delivery_time' => '',
+                'delivered_on' => '',
+                'vendor_id' => '',
+                'is_egg' => '',
+                'eg_price' => '',
+                'c_with' => '',
             ]);
             $orderCode = '#RWS230' . $orderId;
             $db->table('order_table')->where('id', $orderId)->update(['order_id' => $orderCode]);
 
             foreach ($prepared as $item) {
                 $db->table('cart')->insert([
-                    'order_id' => (string) $orderId, 'user_id' => (string) $userId, 'status' => '1',
-                    'product_id' => (string) $item['stock_id'], 'quantity' => (string) $item['quantity'],
-                    'amt' => (string) round($item['price'], 2), 'is_cancelled' => '0', 'resone_cancelled' => '',
+                    'order_id' => (string) $orderId,
+                    'user_id' => (string) $userId,
+                    'status' => '1',
+                    'product_id' => (string) $item['stock_id'],
+                    'quantity' => (string) $item['quantity'],
+                    'amt' => (string) round($item['price'], 2),
+                    'is_cancelled' => '0',
+                    'resone_cancelled' => '',
                 ]);
             }
 
@@ -103,6 +128,103 @@ class OrderService
             ];
         });
     }
+
+
+    public static function confirmOnlinePayment(
+        int $orderId,
+        string $paymentId,
+        int $paidAmount
+    ): array {
+        $db = DB::connection('mysql');
+
+        return $db->transaction(function () use ($db, $orderId, $paymentId, $paidAmount) {
+            $row = $db->table('order_table')
+                ->where('id', $orderId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$row || $row->paymode !== 'Online') {
+                throw ValidationException::withMessages([
+                    'payment' => 'Online payment order not found.'
+                ]);
+            }
+
+            $total = round(
+                (float) $row->amt - (float) $row->discount
+                    + (float) $row->shipping + (float) $row->gst,
+                2
+            );
+
+            // Prevent duplicate stock deduction and coupon usage.
+            if ($row->status2 === 'Success') {
+                if ($row->pay_id === $paymentId) {
+                    return ['notify' => false];
+                }
+
+                throw ValidationException::withMessages([
+                    'payment' => 'This order has already been paid.'
+                ]);
+            }
+
+            if ((int) $paidAmount !== (int) round($total * 100)) {
+                throw ValidationException::withMessages([
+                    'payment' => 'The paid amount does not match this order.'
+                ]);
+            }
+
+            $lines = $db->table('cart')
+                ->where('order_id', (string) $row->id)
+                ->where('is_cancelled', '0')
+                ->get();
+
+            if ($lines->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Order items were not found.'
+                ]);
+            }
+
+            foreach ($lines as $line) {
+                $stock = $db->table('stock_table')
+                    ->where('id', $line->product_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (
+                    !$stock ||
+                    (string) $stock->status !== '1' ||
+                    (int) $stock->stock_left < (int) $line->quantity
+                ) {
+                    throw ValidationException::withMessages([
+                        'stock' => 'An item is no longer available in the required quantity.'
+                    ]);
+                }
+            }
+
+            foreach ($lines as $line) {
+                $db->table('stock_table')
+                    ->where('id', $line->product_id)
+                    ->decrement('stock_left', (int) $line->quantity);
+            }
+
+            $db->table('order_table')->where('id', $row->id)->update([
+                'paymode' => 'Online',
+                'pay_id' => $paymentId,
+                'status2' => 'Success',
+                'status' => '1',
+            ]);
+
+            if (!empty($row->coopan_id)) {
+                $db->table('coupons')
+                    ->where('id', (int) $row->coopan_id)
+                    ->increment('used_count');
+            }
+
+            self::clearCart((int) $row->user_id);
+
+            return ['notify' => true];
+        });
+    }
+
 
     public static function clearCart(int $userId): void
     {

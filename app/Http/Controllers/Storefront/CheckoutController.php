@@ -288,6 +288,14 @@ class CheckoutController extends Controller
             'otp' => ['required', 'digits:6'],
         ]);
         $otp = $request->session()->get('checkout_otp');
+
+        $pincodeResult = \App\Support\Delivery\PincodeService::check($data['pincode']);
+
+        if (!$pincodeResult['serviceable']) {
+            throw ValidationException::withMessages([
+                'pincode' => 'Sorry, delivery is not available at this PIN code.',
+            ]);
+        }
         if (!$otp || $otp['mobile'] !== $data['mobile'] || $otp['expires_at'] < now()->timestamp) {
             return response()->json(['message' => 'OTP expired. Please request a new OTP.'], 422);
         }
