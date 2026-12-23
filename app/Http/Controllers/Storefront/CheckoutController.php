@@ -570,6 +570,13 @@ if (!$pincodeResult['serviceable']) {
             'save_address' => ['nullable', 'boolean'],
         ]);
 
+        $pincodeResult = \App\Support\Delivery\PincodeService::check($data['pincode']);
+
+        if (!$pincodeResult['serviceable']) {
+            throw ValidationException::withMessages([
+                'pincode' => 'Sorry, delivery is not available at this PIN code.',
+            ]);
+        }
 
         $otp = $request->session()->get('checkout_otp');
         if (!$otp || empty($otp['verified']) || $otp['mobile'] !== $data['mobile'] || $otp['expires_at'] < now()->timestamp) {
