@@ -199,6 +199,44 @@ class ProductController extends BaseController
                 ->orderBy('product.featured_order')->orderByDesc('product.id'),
         };
 
+        $filterBase = $db->table('product')
+            ->leftJoinSub($variantPrices, 'vp', 'vp.product_id', '=', 'product.id')
+            ->where('product.status', '1');
+
+        $filterPrice = 'COALESCE(vp.min_price, product.selling)';
+
+        $priceRange = (clone $filterBase)
+            ->selectRaw("MIN({$filterPrice}) as price_min, MAX({$filterPrice}) as price_max")
+            ->first();
+
+        $variantIds = $db->table('stock_table')
+            ->where('status', '1')
+            ->where('stock_left', '>', 0)
+            ->select('product_id')
+            ->distinct();
+
+        $sizes = $db->table('stock_table as st')
+            ->join('size as sz', 'sz.id', '=', 'st.size_id')
+            ->where('st.status', '1')
+            ->where('st.stock_left', '>', 0)
+            ->where('sz.status', '1')
+            ->whereIn('st.product_id', $variantIds)
+            ->distinct()
+            ->orderBy('sz.size')
+            ->pluck('sz.size')
+            ->values();
+
+        $colors = $db->table('stock_table as st')
+            ->join('color as cl', 'cl.id', '=', 'st.color_id')
+            ->where('st.status', '1')
+            ->where('st.stock_left', '>', 0)
+            ->where('cl.status', '1')
+            ->whereIn('st.product_id', $variantIds)
+            ->distinct()
+            ->orderBy('cl.name')
+            ->pluck('cl.name')
+            ->values();
+
         $paginator = $query->paginate((int) ($f['per_page'] ?? 12));
 
         return $this->ok($paginator->total() ? 'Products fetched successfully.' : 'No products found.', [
@@ -208,6 +246,12 @@ class ProductController extends BaseController
                 'last_page' => $paginator->lastPage(),
                 'per_page' => $paginator->perPage(),
                 'total' => $paginator->total(),
+            ],
+            'filters' => [
+                'price_min' => (float) ($priceRange->price_min ?? 0),
+                'price_max' => (float) ($priceRange->price_max ?? 0),
+                'sizes' => $sizes,
+                'colors' => $colors,
             ],
         ]);
     }
