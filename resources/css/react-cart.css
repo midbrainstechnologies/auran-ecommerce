@@ -1356,3 +1356,45 @@ svg {
         padding: 20px 16px;
     }
 }
+
+/* Checkout PIN delivery availability */
+.rn-checkout-pincode-check {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    grid-column: 1 / -1;
+    margin-top: -4px;
+}
+
+.rn-checkout-pincode-check button {
+    min-height: 40px;
+    padding: 0 18px;
+    border: 1px solid var(--rn-brand);
+    border-radius: 8px;
+    background: var(--rn-brand);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rn-checkout-pincode-check button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.rn-checkout-pincode-check p {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.rn-checkout-pincode-check .is-success {
+    color: #287348;
+}
+
+.rn-checkout-pincode-check .is-error {
+    color: #b42318;
+}

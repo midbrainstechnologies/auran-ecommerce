@@ -79,6 +79,8 @@ Route::post('/react-api/checkout/razorpay/order', [CheckoutController::class, 'c
 Route::post('/react-api/checkout/razorpay/verify', [CheckoutController::class, 'verifyRazorpayPayment'])->middleware('throttle:10,1')->name('react.checkout.razorpay.verify');
 Route::get('/react-api/checkout/success', [CheckoutController::class, 'success'])->name('react.checkout.success');
 
+Route::post('/react-api/pincode-check', [CheckoutController::class, 'pincodeCheck'])->middleware('throttle:20,1')->name('react.pincode.check');
+
 // Existing Laravel cart write endpoints are intentionally retained.
 Route::post('/cart/items', [\App\Http\Controllers\Storefront\CartController::class, 'store'])
     ->name('storefront.cart.store');

@@ -204,3 +204,83 @@
     .rn-specification-item { grid-template-columns: minmax(110px, .8fr) minmax(0, 1.2fr); }
     .rn-related-products { padding-top: 60px; }
 }
+
+/* Product delivery PIN checker */
+.rn-pincode-check {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--rn-border);
+    background: var(--rn-surface);
+}
+
+.rn-pincode-check > label {
+    color: var(--rn-ink);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.rn-pincode-check > div {
+    display: flex;
+    gap: 8px;
+}
+
+.rn-pincode-check input {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    padding: 0 12px;
+    border: 1px solid var(--rn-border-strong);
+    border-radius: var(--rn-r-md);
+    background: var(--rn-surface);
+    color: var(--rn-ink);
+    font-size: 14px;
+    outline: none;
+}
+
+.rn-pincode-check input:focus {
+    border-color: var(--rn-brand);
+    box-shadow: var(--rn-focus-ring);
+}
+
+.rn-pincode-check button {
+    min-width: 90px;
+    padding: 0 16px;
+    border: 1px solid var(--rn-brand);
+    border-radius: var(--rn-r-md);
+    background: var(--rn-brand);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.rn-pincode-check button:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+}
+
+.rn-pincode-check .rn-stock-feedback {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.rn-pincode-check .rn-stock-feedback.is-success {
+    color: #287348;
+}
+
+.rn-pincode-check .rn-stock-feedback.is-error {
+    color: var(--rn-danger);
+}
+
+@media (max-width: 480px) {
+    .rn-pincode-check {
+        padding: 13px;
+    }
+
+    .rn-pincode-check button {
+        min-width: 76px;
+        padding: 0 12px;
+    }
+}

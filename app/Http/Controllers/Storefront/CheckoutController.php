@@ -24,7 +24,7 @@ class CheckoutController extends Controller
      */
     private function claimGuestOrdersForVerifiedMobile(int $customerId, string $verifiedMobile): int
     {
-        $normalizeMobile = static fn ($value): string => preg_replace('/\D+/', '', (string) $value);
+        $normalizeMobile = static fn($value): string => preg_replace('/\D+/', '', (string) $value);
         $verifiedMobile = $normalizeMobile($verifiedMobile);
 
         if ($customerId <= 0 || $verifiedMobile === '') {
@@ -42,15 +42,15 @@ class CheckoutController extends Controller
                 ->get();
 
             $matched = $guestOrders->filter(
-                fn ($order) => $normalizeMobile($order->mobile) === $verifiedMobile
+                fn($order) => $normalizeMobile($order->mobile) === $verifiedMobile
             );
 
             if ($matched->isEmpty()) {
                 return 0;
             }
 
-            $orderIds = $matched->pluck('id')->map(fn ($id) => (string) $id)->all();
-            $addressIds = $matched->pluck('address_id')->unique()->map(fn ($id) => (int) $id)->all();
+            $orderIds = $matched->pluck('id')->map(fn($id) => (string) $id)->all();
+            $addressIds = $matched->pluck('address_id')->unique()->map(fn($id) => (int) $id)->all();
 
             $updatedOrders = $db->table('order_table')
                 ->whereIn('id', $orderIds)
@@ -258,8 +258,8 @@ class CheckoutController extends Controller
             'coupon' => $couponData,
             'discount' => $discount,
             'total' => round($subtotal - $discount + $shipping + $gst, 2),
-            'item_count' => array_sum(array_map(fn ($line) => (int) ($line['quantity'] ?? 0), $cart)),
-            'all_items_available' => count($items) === count($cart) && collect($items)->every(fn ($item) => $item['available']),
+            'item_count' => array_sum(array_map(fn($line) => (int) ($line['quantity'] ?? 0), $cart)),
+            'all_items_available' => count($items) === count($cart) && collect($items)->every(fn($item) => $item['available']),
             'razorpay_enabled' => (bool) (config('services.razorpay.key') && config('services.razorpay.secret')),
         ]);
     }
@@ -289,13 +289,6 @@ class CheckoutController extends Controller
         ]);
         $otp = $request->session()->get('checkout_otp');
 
-        $pincodeResult = \App\Support\Delivery\PincodeService::check($data['pincode']);
-
-        if (!$pincodeResult['serviceable']) {
-            throw ValidationException::withMessages([
-                'pincode' => 'Sorry, delivery is not available at this PIN code.',
-            ]);
-        }
         if (!$otp || $otp['mobile'] !== $data['mobile'] || $otp['expires_at'] < now()->timestamp) {
             return response()->json(['message' => 'OTP expired. Please request a new OTP.'], 422);
         }
@@ -372,9 +365,18 @@ class CheckoutController extends Controller
             'city' => ['required', 'string', 'max:150'],
             'state' => ['required', 'string', 'max:150'],
             'pincode' => ['required', 'string', 'regex:/^[0-9]{6}$/'],
-            'address_id' => ['nullable', 'integer'], 'save_address' => ['nullable', 'boolean'],
+            'address_id' => ['nullable', 'integer'],
+            'save_address' => ['nullable', 'boolean'],
             'payment_method' => ['required', 'in:COD'],
         ]);
+
+        $pincodeResult = \App\Support\Delivery\PincodeService::check($data['pincode']);
+
+if (!$pincodeResult['serviceable']) {
+    throw ValidationException::withMessages([
+        'pincode' => 'Sorry, delivery is not available at this PIN code.',
+    ]);
+}
 
         $otp = $request->session()->get('checkout_otp');
         if (!$otp || empty($otp['verified']) || $otp['mobile'] !== $data['mobile'] || $otp['expires_at'] < now()->timestamp) {
@@ -466,24 +468,56 @@ class CheckoutController extends Controller
                     $addressId = (int) $savedAddress->id;
                 } else {
                     $addressId = $connection->table('address')->insertGetId([
-                        'status' => '1', 'name' => $data['name'], 'mobile' => $data['mobile'],
-                        'add1' => $data['address1'], 'add2' => $data['address2'] ?? '',
-                        'city' => $data['city'], 'state_id' => $data['state'], 'country_id' => 'India',
-                        'zip' => $data['pincode'], 'user_id' => (string) $customerId, 'tmp_no' => (string) random_int(100000, 999999),
-                        'email' => $data['email'] ?? null, 'is_default' => 0,
+                        'status' => '1',
+                        'name' => $data['name'],
+                        'mobile' => $data['mobile'],
+                        'add1' => $data['address1'],
+                        'add2' => $data['address2'] ?? '',
+                        'city' => $data['city'],
+                        'state_id' => $data['state'],
+                        'country_id' => 'India',
+                        'zip' => $data['pincode'],
+                        'user_id' => (string) $customerId,
+                        'tmp_no' => (string) random_int(100000, 999999),
+                        'email' => $data['email'] ?? null,
+                        'is_default' => 0,
                     ]);
-                    if (!empty($data['save_address']) && $customerId) { $connection->table('address')->where('user_id', (string) $customerId)->where('status', '1')->update(['is_default' => 0]); $connection->table('address')->where('id', $addressId)->update(['is_default' => 1]); }
+                    if (!empty($data['save_address']) && $customerId) {
+                        $connection->table('address')->where('user_id', (string) $customerId)->where('status', '1')->update(['is_default' => 0]);
+                        $connection->table('address')->where('id', $addressId)->update(['is_default' => 1]);
+                    }
                 }
 
                 $orderId = $connection->table('order_table')->insertGetId([
-                    'order_id' => 'PENDING', 'user_id' => (string) $customerId, 'amt' => (string) round($subtotal, 2),
-                    'shipping_type' => '', 'shipping' => (string) round($shipping, 2),
-                    'gst' => (string) $gst, 'gst_info' => $gst > 0 ? 'gst' : '', 'gst2' => '0', 'gst2_info' => '',
-                    'coopan_code' => $coupon['coupon']->code ?? '', 'discount' => (string) $discount, 'coopan_id' => (string) ($coupon['coupon']->id ?? ''), 'status' => '1',
-                    'is_cancelled' => '0', 'status2' => 'Success', 'paymode' => 'COD', 'pay_id' => '',
-                    'address_id' => (string) $addressId, 'pay_release' => '', 'released_date' => '',
-                    'cashback' => '', 'pin_id' => '', 'delivery_date' => '', 'delivery_time' => '',
-                    'delivered_on' => '', 'vendor_id' => '', 'is_egg' => '', 'eg_price' => '', 'c_with' => '',
+                    'order_id' => 'PENDING',
+                    'user_id' => (string) $customerId,
+                    'amt' => (string) round($subtotal, 2),
+                    'shipping_type' => '',
+                    'shipping' => (string) round($shipping, 2),
+                    'gst' => (string) $gst,
+                    'gst_info' => $gst > 0 ? 'gst' : '',
+                    'gst2' => '0',
+                    'gst2_info' => '',
+                    'coopan_code' => $coupon['coupon']->code ?? '',
+                    'discount' => (string) $discount,
+                    'coopan_id' => (string) ($coupon['coupon']->id ?? ''),
+                    'status' => '1',
+                    'is_cancelled' => '0',
+                    'status2' => 'Success',
+                    'paymode' => 'COD',
+                    'pay_id' => '',
+                    'address_id' => (string) $addressId,
+                    'pay_release' => '',
+                    'released_date' => '',
+                    'cashback' => '',
+                    'pin_id' => '',
+                    'delivery_date' => '',
+                    'delivery_time' => '',
+                    'delivered_on' => '',
+                    'vendor_id' => '',
+                    'is_egg' => '',
+                    'eg_price' => '',
+                    'c_with' => '',
                 ]);
                 $orderCode = '#RWS230' . $orderId;
                 $connection->table('order_table')->where('id', $orderId)->update(['order_id' => $orderCode]);
@@ -491,9 +525,14 @@ class CheckoutController extends Controller
 
                 foreach ($prepared as $item) {
                     $connection->table('cart')->insert([
-                        'order_id' => (string) $orderId, 'user_id' => (string) $customerId, 'status' => '1',
-                        'product_id' => (string) $item['stock_id'], 'quantity' => (string) $item['quantity'],
-                        'amt' => (string) round($item['price'], 2), 'is_cancelled' => '0', 'resone_cancelled' => '',
+                        'order_id' => (string) $orderId,
+                        'user_id' => (string) $customerId,
+                        'status' => '1',
+                        'product_id' => (string) $item['stock_id'],
+                        'quantity' => (string) $item['quantity'],
+                        'amt' => (string) round($item['price'], 2),
+                        'is_cancelled' => '0',
+                        'resone_cancelled' => '',
                     ]);
                     $connection->table('stock_table')->where('id', $item['stock_id'])->decrement('stock_left', $item['quantity']);
                 }
@@ -527,8 +566,10 @@ class CheckoutController extends Controller
             'city' => ['required', 'string', 'max:150'],
             'state' => ['required', 'string', 'max:150'],
             'pincode' => ['required', 'string', 'regex:/^[0-9]{6}$/'],
-            'address_id' => ['nullable', 'integer'], 'save_address' => ['nullable', 'boolean'],
+            'address_id' => ['nullable', 'integer'],
+            'save_address' => ['nullable', 'boolean'],
         ]);
+
 
         $otp = $request->session()->get('checkout_otp');
         if (!$otp || empty($otp['verified']) || $otp['mobile'] !== $data['mobile'] || $otp['expires_at'] < now()->timestamp) {
@@ -608,37 +649,76 @@ class CheckoutController extends Controller
                     $addressId = (int) $savedAddress->id;
                 } else {
                     $addressId = $db->table('address')->insertGetId([
-                        'status' => '1', 'name' => $data['name'], 'mobile' => $data['mobile'],
-                        'add1' => $data['address1'], 'add2' => $data['address2'] ?? '', 'city' => $data['city'],
-                        'state_id' => $data['state'], 'country_id' => 'India', 'zip' => $data['pincode'],
-                        'user_id' => (string) $customerId, 'tmp_no' => (string) random_int(100000, 999999), 'email' => $data['email'] ?? null,
+                        'status' => '1',
+                        'name' => $data['name'],
+                        'mobile' => $data['mobile'],
+                        'add1' => $data['address1'],
+                        'add2' => $data['address2'] ?? '',
+                        'city' => $data['city'],
+                        'state_id' => $data['state'],
+                        'country_id' => 'India',
+                        'zip' => $data['pincode'],
+                        'user_id' => (string) $customerId,
+                        'tmp_no' => (string) random_int(100000, 999999),
+                        'email' => $data['email'] ?? null,
                         'is_default' => 0,
                     ]);
-                    if (!empty($data['save_address']) && $customerId) { $db->table('address')->where('user_id', (string) $customerId)->where('status', '1')->update(['is_default' => 0]); $db->table('address')->where('id', $addressId)->update(['is_default' => 1]); }
+                    if (!empty($data['save_address']) && $customerId) {
+                        $db->table('address')->where('user_id', (string) $customerId)->where('status', '1')->update(['is_default' => 0]);
+                        $db->table('address')->where('id', $addressId)->update(['is_default' => 1]);
+                    }
                 }
                 $orderId = $db->table('order_table')->insertGetId([
-                    'order_id' => 'PENDING', 'user_id' => (string) $customerId, 'amt' => (string) round($subtotal, 2),
-                    'shipping_type' => '', 'shipping' => (string) round($shipping, 2), 'gst' => (string) $gst,
-                    'gst_info' => $gst > 0 ? 'gst' : '', 'gst2' => '0', 'gst2_info' => '', 'coopan_code' => $coupon['coupon']->code ?? '',
-                    'discount' => (string) $discount, 'coopan_id' => (string) ($coupon['coupon']->id ?? ''), 'status' => '0', 'is_cancelled' => '0',
-                    'status2' => 'Pending', 'paymode' => 'Online', 'pay_id' => '', 'address_id' => (string) $addressId,
-                    'pay_release' => '', 'released_date' => '', 'cashback' => '', 'pin_id' => '', 'delivery_date' => '',
-                    'delivery_time' => '', 'delivered_on' => '', 'vendor_id' => '', 'is_egg' => '', 'eg_price' => '', 'c_with' => '',
+                    'order_id' => 'PENDING',
+                    'user_id' => (string) $customerId,
+                    'amt' => (string) round($subtotal, 2),
+                    'shipping_type' => '',
+                    'shipping' => (string) round($shipping, 2),
+                    'gst' => (string) $gst,
+                    'gst_info' => $gst > 0 ? 'gst' : '',
+                    'gst2' => '0',
+                    'gst2_info' => '',
+                    'coopan_code' => $coupon['coupon']->code ?? '',
+                    'discount' => (string) $discount,
+                    'coopan_id' => (string) ($coupon['coupon']->id ?? ''),
+                    'status' => '0',
+                    'is_cancelled' => '0',
+                    'status2' => 'Pending',
+                    'paymode' => 'Online',
+                    'pay_id' => '',
+                    'address_id' => (string) $addressId,
+                    'pay_release' => '',
+                    'released_date' => '',
+                    'cashback' => '',
+                    'pin_id' => '',
+                    'delivery_date' => '',
+                    'delivery_time' => '',
+                    'delivered_on' => '',
+                    'vendor_id' => '',
+                    'is_egg' => '',
+                    'eg_price' => '',
+                    'c_with' => '',
                 ]);
                 $orderCode = '#RWS230' . $orderId;
                 $db->table('order_table')->where('id', $orderId)->update(['order_id' => $orderCode]);
                 foreach ($prepared as $item) {
                     $db->table('cart')->insert([
-                        'order_id' => (string) $orderId, 'user_id' => (string) $customerId, 'status' => '1', 'product_id' => (string) $item['stock_id'],
-                        'quantity' => (string) $item['quantity'], 'amt' => (string) round($item['price'], 2),
-                        'is_cancelled' => '0', 'resone_cancelled' => '',
+                        'order_id' => (string) $orderId,
+                        'user_id' => (string) $customerId,
+                        'status' => '1',
+                        'product_id' => (string) $item['stock_id'],
+                        'quantity' => (string) $item['quantity'],
+                        'amt' => (string) round($item['price'], 2),
+                        'is_cancelled' => '0',
+                        'resone_cancelled' => '',
                     ]);
                 }
                 return ['id' => $orderId, 'code' => $orderCode, 'subtotal' => round($subtotal, 2), 'shipping' => round($shipping, 2), 'gst' => $gst, 'discount' => $discount, 'coupon_code' => $coupon['coupon']->code ?? null, 'total' => round($subtotal - $discount + $shipping + $gst, 2)];
             });
 
             $response = Http::withBasicAuth($key, $secret)->acceptJson()->post('https://api.razorpay.com/v1/orders', [
-                'amount' => (int) round($pending['total'] * 100), 'currency' => 'INR',
+                'amount' => (int) round($pending['total'] * 100),
+                'currency' => 'INR',
                 'receipt' => 'ecom' . $pending['id'],
                 'notes' => ['legacy_order_id' => (string) $pending['id'], 'order_code' => $pending['code']],
             ]);
@@ -651,8 +731,13 @@ class CheckoutController extends Controller
             $request->session()->put('pending_online_order', ['id' => $pending['id'], 'gateway_order_id' => $gatewayOrderId]);
 
             return response()->json([
-                'key' => $key, 'razorpay_order_id' => $gatewayOrderId, 'amount' => (int) round($pending['total'] * 100),
-                'currency' => 'INR', 'name' => $data['name'], 'email' => $data['email'] ?? '', 'contact' => $data['mobile'],
+                'key' => $key,
+                'razorpay_order_id' => $gatewayOrderId,
+                'amount' => (int) round($pending['total'] * 100),
+                'currency' => 'INR',
+                'name' => $data['name'],
+                'email' => $data['email'] ?? '',
+                'contact' => $data['mobile'],
                 'order' => $pending,
             ]);
         } catch (ValidationException $exception) {
@@ -710,7 +795,10 @@ class CheckoutController extends Controller
                 }
                 foreach ($lines as $line) $db->table('stock_table')->where('id', $line->product_id)->decrement('stock_left', (int) $line->quantity);
                 $db->table('order_table')->where('id', $row->id)->update([
-                    'paymode' => 'Online', 'pay_id' => $data['razorpay_payment_id'], 'status2' => 'Success', 'status' => '1',
+                    'paymode' => 'Online',
+                    'pay_id' => $data['razorpay_payment_id'],
+                    'status2' => 'Success',
+                    'status' => '1',
                 ]);
                 if (!empty($row->coopan_id)) $db->table('coupons')->where('id', (int) $row->coopan_id)->increment('used_count');
                 return ['id' => $row->id, 'code' => $row->order_id, 'total' => round(((float) $row->amt - (float) $row->discount + (float) $row->shipping + (float) $row->gst), 2), 'notify' => true];
@@ -733,5 +821,22 @@ class CheckoutController extends Controller
         $order = $request->session()->get('last_checkout_order');
         if (!$order) return response()->json(['message' => 'No recent order was found.'], 404);
         return response()->json(['order' => $order]);
+    }
+
+    public function pincodeCheck(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'pincode' => ['required', 'string', 'regex:/^[0-9]{6}$/'],
+        ]);
+
+        $result = \App\Support\Delivery\PincodeService::check($data['pincode']);
+
+        return response()->json([
+            'status' => true,
+            'message' => $result['serviceable']
+                ? 'Delivery is available at this PIN code.'
+                : 'Sorry, delivery is not available at this PIN code.',
+            'data' => $result,
+        ]);
     }
 }
