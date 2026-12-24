@@ -23,11 +23,15 @@ abstract class BaseController extends Controller
 
     protected function ok(string $message, array|object $data = [], int $code = 200): JsonResponse
     {
+        ini_set('serialize_precision', '-1');
+
         return response()->json(['status' => true, 'message' => $message, 'data' => empty($data) ? (object) [] : $data], $code);
     }
 
     protected function fail(string $message, int $code = 422, array|object $data = []): JsonResponse
     {
+        ini_set('serialize_precision', '-1');
+
         return response()->json(['status' => false, 'message' => $message, 'data' => empty($data) ? (object) [] : $data], $code);
     }
 
