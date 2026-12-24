@@ -451,11 +451,11 @@ class OrderController extends BaseController
             'payment_method' => $o->paymode ?: 'Not specified',
             'payment_status' => $o->status2,
             'payment_reference' => $o->pay_id ?: null,
-            'subtotal' => (float) $o->amt,
-            'discount' => (float) $o->discount,
+            'subtotal' => round((float) $o->amt, 2),
+            'discount' => round((float) $o->discount, 2),
             'coupon_code' => $o->coopan_code ?: null,
-            'shipping' => (float) $o->shipping,
-            'gst' => (float) $o->gst,
+            'shipping' => round((float) $o->shipping, 2),
+            'gst' => round((float) $o->gst, 2),
             'total' => round((float) $o->amt - (float) $o->discount + (float) $o->shipping + (float) $o->gst, 2),
             'address' => [
                 'name' => $o->r_name,
@@ -471,4 +471,3 @@ class OrderController extends BaseController
         ]]);
     }
 }
-
