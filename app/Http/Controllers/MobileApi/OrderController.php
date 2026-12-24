@@ -436,6 +436,18 @@ class OrderController extends BaseController
                 ['key' => 'delivered', 'label' => 'Delivered', 'done' => $level >= 4],
             ];
 
+        dd([
+    'amt' => $o->amt,
+    'gst' => $o->gst,
+    'gst_type' => gettype($o->gst),
+    'rounded_gst' => round((float) $o->gst, 2),
+    'rounded_total' => round(
+        (float) $o->amt - (float) $o->discount
+        + (float) $o->shipping + (float) $o->gst,
+        2
+    ),
+]);
+
         return $this->ok('Order fetched successfully.', ['order' => [
             'id' => (int) $o->id,
             'order_code' => $o->order_id,
@@ -456,7 +468,11 @@ class OrderController extends BaseController
             'coupon_code' => $o->coopan_code ?: null,
             'shipping' => round((float) $o->shipping, 2),
             'gst' => round((float) $o->gst, 2),
-            'total' => round((float) $o->amt - (float) $o->discount + (float) $o->shipping + (float) $o->gst, 2),
+            'total' => round(
+                (float) $o->amt - (float) $o->discount
+                    + (float) $o->shipping + (float) $o->gst,
+                2
+            ),
             'address' => [
                 'name' => $o->r_name,
                 'mobile' => $o->r_mobile,
