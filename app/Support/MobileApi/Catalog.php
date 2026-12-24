@@ -29,7 +29,7 @@ class Catalog
         }
 
         $db = DB::connection('mysql');
-        $ids = $products->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $ids = $products->pluck('id')->map(fn($id) => (int) $id)->all();
 
         $variants = $db->table('stock_table')->whereIn('product_id', $ids)->where('status', '1')
             ->get(['id', 'product_id', 'stock_left', 'selling_price', 'mrp_price'])->groupBy('product_id');
@@ -39,14 +39,14 @@ class Catalog
             ->groupBy('product_id')->get()->keyBy('product_id');
 
         $wishlisted = $userId
-            ? $db->table('wishlist')->where('user_id', $userId)->whereIn('product_id', $ids)->pluck('product_id')->map(fn ($i) => (int) $i)->flip()
+            ? $db->table('wishlist')->where('user_id', $userId)->whereIn('product_id', $ids)->pluck('product_id')->map(fn($i) => (int) $i)->flip()
             : collect();
 
         return $products->map(function ($p) use ($variants, $ratings, $wishlisted) {
             $rows = $variants->get($p->id, collect());
-            $available = $rows->filter(fn ($v) => (int) $v->stock_left > 0)->values();
-            $stock = (int) $available->sum(fn ($v) => (int) $v->stock_left);
-            $cheapest = $available->filter(fn ($v) => (float) $v->selling_price > 0)->sortBy('selling_price')->first();
+            $available = $rows->filter(fn($v) => (int) $v->stock_left > 0)->values();
+            $stock = (int) $available->sum(fn($v) => (int) $v->stock_left);
+            $cheapest = $available->filter(fn($v) => (float) $v->selling_price > 0)->sortBy('selling_price')->first();
 
             $price = $cheapest ? (float) $cheapest->selling_price : (is_numeric($p->selling) ? (float) $p->selling : 0.0);
             $mrp = $cheapest && (float) $cheapest->mrp_price > 0
@@ -59,8 +59,8 @@ class Catalog
                 'id' => (int) $p->id,
                 'name' => (string) $p->product_name,
                 'image' => self::imageUrl($p->product_photo),
-                'price' => $price,
-                'mrp' => $mrp,
+                'price' => round($price, 2),
+                'mrp' => round($mrp, 2),
                 'discount_percent' => $discount,
                 'stock' => $stock,
                 'in_stock' => $stock > 0,
@@ -85,8 +85,17 @@ class Catalog
             ->leftJoin('color as cl', 'cl.id', '=', 'st.color_id')
             ->where('st.product_id', $productId)->where('st.status', '1')
             ->orderBy('st.id')
-            ->get(['st.id', 'st.size_id', 'st.color_id', 'st.stock_left', 'st.selling_price', 'st.mrp_price',
-                'sz.size as size_label', 'cl.name as color_label', 'cl.color_code'])
+            ->get([
+                'st.id',
+                'st.size_id',
+                'st.color_id',
+                'st.stock_left',
+                'st.selling_price',
+                'st.mrp_price',
+                'sz.size as size_label',
+                'cl.name as color_label',
+                'cl.color_code'
+            ])
             ->map(function ($v) {
                 $parts = [];
                 if (!empty($v->size_label) && strtolower(trim($v->size_label)) !== 'free size') {
@@ -102,8 +111,8 @@ class Catalog
                     'size' => trim((string) ($v->size_label ?? '')),
                     'color' => trim((string) ($v->color_label ?? '')),
                     'color_code' => trim((string) ($v->color_code ?? '')),
-                    'price' => (float) $v->selling_price,
-                    'mrp' => (float) $v->mrp_price,
+                    'price' => round((float) $v->selling_price, 2),
+                    'mrp' => round((float) $v->mrp_price, 2),
                     'stock' => (int) $v->stock_left,
                     'in_stock' => (int) $v->stock_left > 0,
                 ];

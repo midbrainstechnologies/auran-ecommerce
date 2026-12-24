@@ -248,8 +248,8 @@ class ProductController extends BaseController
                 'total' => $paginator->total(),
             ],
             'filters' => [
-                'price_min' => (float) ($priceRange->price_min ?? 0),
-                'price_max' => (float) ($priceRange->price_max ?? 0),
+                'price_min' => round((float) ($priceRange->price_min ?? 0), 2),
+                'price_max' => round((float) ($priceRange->price_max ?? 0), 2),
                 'sizes' => $sizes,
                 'colors' => $colors,
             ],

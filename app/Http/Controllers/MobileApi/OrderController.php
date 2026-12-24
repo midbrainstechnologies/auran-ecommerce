@@ -420,7 +420,7 @@ class OrderController extends BaseController
                     'image' => $this->imageUrl($i->product_photo),
                     'variant_label' => collect([$i->size_label, $i->color_label])->filter(fn($v) => filled($v))->implode(' · '),
                     'quantity' => $qty,
-                    'unit_price' => $price,
+                    'unit_price' => round($price, 2),
                     'line_total' => round($price * $qty, 2),
                 ];
             })->values();

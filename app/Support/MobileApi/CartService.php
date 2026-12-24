@@ -25,10 +25,20 @@ class CartService
             ->where('p.status', '1')
             ->orderBy('ci.id')
             ->get([
-                'ci.id as cart_item_id', 'ci.product_id', 'ci.stock_id', 'ci.quantity',
-                'p.product_name', 'p.product_photo', 'p.selling as product_price', 'p.mrp as product_mrp',
-                'st.status as stock_status', 'st.stock_left', 'st.selling_price', 'st.mrp_price',
-                'sz.size as size_label', 'cl.name as color_label',
+                'ci.id as cart_item_id',
+                'ci.product_id',
+                'ci.stock_id',
+                'ci.quantity',
+                'p.product_name',
+                'p.product_photo',
+                'p.selling as product_price',
+                'p.mrp as product_mrp',
+                'st.status as stock_status',
+                'st.stock_left',
+                'st.selling_price',
+                'st.mrp_price',
+                'sz.size as size_label',
+                'cl.name as color_label',
             ])
             ->map(function ($r) {
                 $qty = (int) $r->quantity;
@@ -51,8 +61,8 @@ class CartService
                     'variant_label' => $parts ? implode(' · ', $parts) : 'One size',
                     'image' => Catalog::imageUrl($r->product_photo),
                     'quantity' => $qty,
-                    'unit_price' => $price,
-                    'mrp' => $mrp > 0 ? $mrp : $price,
+                    'unit_price' => round($price, 2),
+                    'mrp' => round($mrp > 0 ? $mrp : $price, 2),
                     'line_total' => round($price * $qty, 2),
                     'stock' => $stock,
                     'available' => $stock >= $qty,
@@ -191,7 +201,7 @@ class CartService
             'shipping' => $totals['shipping'],
             'gst' => $totals['gst'],
             'total' => $totals['total'],
-            'all_items_available' => $lines->every(fn ($l) => $l['available']),
+            'all_items_available' => $lines->every(fn($l) => $l['available']),
             'is_empty' => $lines->isEmpty(),
         ];
     }
