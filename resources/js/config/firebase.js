@@ -12,6 +12,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
+window.firebaseAuth = auth;
 window.getFirebaseIdToken = async () => {
     const user = auth.currentUser;
 
