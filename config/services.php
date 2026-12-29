@@ -45,4 +45,18 @@ return [
         'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
     ],
 
+    'shiprocket' => [
+        'email' => env('SHIPROCKET_EMAIL'),
+        'password' => env('SHIPROCKET_PASSWORD'),
+        'base_url' => env('SHIPROCKET_BASE_URL', 'https://apiv2.shiprocket.in/v1/external'),
+
+        'pickup_location' => env('SHIPROCKET_PICKUP_LOCATION', 'Home'),
+        'package' => [
+            'length' => (float) env('SHIPROCKET_PACKAGE_LENGTH', 15),
+            'breadth' => (float) env('SHIPROCKET_PACKAGE_BREADTH', 12),
+            'height' => (float) env('SHIPROCKET_PACKAGE_HEIGHT', 5),
+            'weight' => (float) env('SHIPROCKET_PACKAGE_WEIGHT', 0.25),
+        ],
+    ],
+
 ];

@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
+use App\Services\ShiprocketOrderService;
 use Throwable;
 
 class CheckoutController extends Controller
@@ -372,11 +373,11 @@ class CheckoutController extends Controller
 
         $pincodeResult = \App\Support\Delivery\PincodeService::check($data['pincode']);
 
-if (!$pincodeResult['serviceable']) {
-    throw ValidationException::withMessages([
-        'pincode' => 'Sorry, delivery is not available at this PIN code.',
-    ]);
-}
+        if (!$pincodeResult['serviceable']) {
+            throw ValidationException::withMessages([
+                'pincode' => 'Sorry, delivery is not available at this PIN code.',
+            ]);
+        }
 
         $otp = $request->session()->get('checkout_otp');
         if (!$otp || empty($otp['verified']) || $otp['mobile'] !== $data['mobile'] || $otp['expires_at'] < now()->timestamp) {
@@ -544,6 +545,12 @@ if (!$pincodeResult['serviceable']) {
         } catch (Throwable $exception) {
             report($exception);
             return response()->json(['message' => 'We could not place your order. Please try again.'], 500);
+        }
+
+        try {
+            app(ShiprocketOrderService::class)->createOrder((int) $result['order_id']);
+        } catch (Throwable $exception) {
+            report($exception);
         }
 
         OrderMailer::send((int) $result['order_id'], 'placed');
@@ -810,6 +817,12 @@ if (!$pincodeResult['serviceable']) {
                 if (!empty($row->coopan_id)) $db->table('coupons')->where('id', (int) $row->coopan_id)->increment('used_count');
                 return ['id' => $row->id, 'code' => $row->order_id, 'total' => round(((float) $row->amt - (float) $row->discount + (float) $row->shipping + (float) $row->gst), 2), 'notify' => true];
             });
+            try {
+                app(ShiprocketOrderService::class)->createOrder((int) $order['id']);
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+
             if (!empty($order['notify'])) OrderMailer::send((int) $order['id'], 'placed');
             CartRecovery::markRecovered((int) $request->session()->get('legacy_customer_id', 0));
             $request->session()->forget(['cart', 'checkout_otp', 'pending_online_order', 'checkout_coupon_code']);

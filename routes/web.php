@@ -120,6 +120,10 @@ Route::delete('/react-api/cart/items/{key}', [ReactCartController::class, 'destr
     ->where('key', '[0-9]+:[0-9]+')
     ->name('react.cart.remove');
 
+// shiprocket
+
+
 
 // Keep all administration routes isolated in their own route file.
 require __DIR__.'/admin.php';
+
